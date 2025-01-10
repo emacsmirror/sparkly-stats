@@ -83,7 +83,7 @@ See my page [[https://flandrew.srht.site/listful/software.html][Software]] for i
 :PROPERTIES:
 :custom_id:          news
 :END:
-** 0.1.0 (unreleased — not yet tagged)
+** 0.1.0
 *** Release
 
 * License
