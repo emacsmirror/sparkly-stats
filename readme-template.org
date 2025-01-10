@@ -1,0 +1,100 @@
+# (and (require 'orgreadme-fy) (orgreadme-fy-make-new-readme))
+# To create README.org and open it, simply C-x C-e right here ^
+#
+#+title:       Sparkly Stats
+#+options:     prop:t  num:nil  eval:no  -:nil  toc:nil
+#+toc:         headlines t
+
+* A note on spacing
+:PROPERTIES:
+:custom_id:          a-note-on-spacing
+:END:
+
+Visual spacing between the lines of multiline sparks can vary from none to tiny to pronounced.
+- When none, you can't quite see where one line ends and the other begins.
+  This may or may not be desirable, depending on taste and use case.
+- A division between columns might also be noticeable.
+
+The monospace font being used is the main reason for such differences. Try them out.
+
+/In browsers, interline spacing might look particularly large./
+
+* Overview
+:PROPERTIES:
+:custom_id:          overview
+:END:
+
+Give Sparkly Stats a date range and the values for each date and it gives you statistics and sparks.
+
+See the examples in [[#sparkly-stats-report][sparkly-stats-report]].
+
+* Installation
+:PROPERTIES:
+:custom_id:          install
+:END:
+
+See my page [[https://flandrew.srht.site/listful/software.html][Software]] for the most up-to-date instructions on how to download and install any of my Emacs packages.
+
+Having downloaded and installed the package and its dependencies, adapt the configurations below to your =init.el= file.
+
+#+begin_src emacs-lisp :exports code
+(use-package sparkly-stats :demand t)
+#+end_src
+
+Alternatively, if you don’t have ‘use-package’:
+#+begin_src emacs-lisp :exports code
+(require 'sparkly-stats)
+#+end_src
+
+* Summary of callables
+:PROPERTIES:
+:custom_id:          summary-of-callables
+:END:
+
+Here's an overview of this package's callables:
+
+#+begin_src emacs-lisp :exports results :results raw
+(orgreadme-fy-libfile->orgstr
+ "sparkly-stats.el"
+ (list :output-type   'table
+       :describe-fun #'sparkly-stats--describe
+       :include-pred  (lambda (fun) (s-match "^sparkly-stats-[^-]" fun))))
+#+end_src
+
+They're described in more detail below.
+
+#+begin_src emacs-lisp :exports results :results raw
+(orgreadme-fy-libfile->orgstr
+ "sparkly-stats.el"
+ (list :root-level            1
+       :output-type   'describe
+       :describe-fun #'sparkly-stats--describe
+       :include-pred  (lambda (fun) (s-match "^sparkly-stats-[^-]" fun))
+       :only-with-examples  nil))
+#+end_src
+* Contributing
+:PROPERTIES:
+:custom_id:          contributing
+:END:
+
+See my page [[https://flandrew.srht.site/listful/software.html][Software]] for information about how to contribute to any of my Emacs packages.
+
+* News
+:PROPERTIES:
+:custom_id:          news
+:END:
+** 0.1.0 (unreleased — not yet tagged)
+*** Release
+
+* License
+:PROPERTIES:
+:custom_id:          license
+:END:
+This project follows the [[https://reuse.software/][REUSE]] [[https://reuse.software/spec][Specification]] ([[https://reuse.software/faq][FAQ]]), which in turn is built upon [[https://spdx.org][SPDX]].
+
+Therefore, license and copyright information can be found in:
+- each file's comment header, or
+- an adjacent file of the same name with the additional extension =.license=, or
+- the =.reuse/dep5= file
+
+The full text of the licenses can be found in the =LICENSES= subdirectory.

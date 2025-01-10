@@ -1,0 +1,247 @@
+#+title: Sparkly Stats
+#+options: prop:nil  num:nil  eval:no  -:nil  toc:nil
+#+toc: headlines t
+
+* A note on spacing
+:PROPERTIES:
+:custom_id:          a-note-on-spacing
+:END:
+
+Visual spacing between the lines of multiline sparks can vary from none to tiny to pronounced.
+- When none, you can't quite see where one line ends and the other begins.
+  This may or may not be desirable, depending on taste and use case.
+- A division between columns might also be noticeable.
+
+The monospace font being used is the main reason for such differences. Try them out.
+
+/In browsers, interline spacing might look particularly large./
+
+* Overview
+:PROPERTIES:
+:custom_id:          overview
+:END:
+
+Give Sparkly Stats a date range and the values for each date and it gives you statistics and sparks.
+
+See the examples in [[#sparkly-stats-report][sparkly-stats-report]].
+
+* Installation
+:PROPERTIES:
+:custom_id:          install
+:END:
+
+See my page [[https://flandrew.srht.site/listful/software.html][Software]] for the most up-to-date instructions on how to download and install any of my Emacs packages.
+
+Having downloaded and installed the package and its dependencies, adapt the configurations below to your =init.el= file.
+
+#+begin_src emacs-lisp :exports code :eval no
+(use-package sparkly-stats :demand t)
+#+end_src
+
+Alternatively, if you don’t have ‘use-package’:
+#+begin_src emacs-lisp :exports code :eval no
+(require 'sparkly-stats)
+#+end_src
+
+* Summary of callables
+:PROPERTIES:
+:custom_id:          summary-of-callables
+:END:
+
+Here's an overview of this package's callables:
+
+#+results:
+| Function                 | Summary                                          |
+|--------------------------+--------------------------------------------------|
+| [[#sparkly-stats-report][sparkly-stats-report]]     | Given an org table, return stats and sparks.     |
+|--------------------------+--------------------------------------------------|
+| [[#sparkly-stats-see-readme][sparkly-stats-see-readme]] | Open sparkly-stats's README.org file.            |
+| [[#sparkly-stats-see-news][sparkly-stats-see-news]]   | See the News in sparkly-stats's README.org file. |
+|--------------------------+--------------------------------------------------|
+
+They're described in more detail below.
+
+#+results:
+
+* Functions
+
+** Report
+
+*** sparkly-stats-report =(&optional key-1 value-1 key-2 value-2 ...)=
+:PROPERTIES:
+:CUSTOM_ID:          sparkly-stats-report
+:END:
+
+Given an org table, return stats and sparks.
+
+The following optional KEYS are available:
+- =:tbl=
+- =:end=
+- =:num=
+- =:frq-args=
+- =:rng-args=
+
+If the value of =:tbl= is nil, look for an org table at point and
+insert the output after it (useful mostly for interactive use).
+Otherwise, the value should refer to an org table string, and the
+function returns the output as a string.
+
+You can also refer to a named table by passing an =org-sbe= sexp:
+
+#+name: my-flanges
+| Date             | Flanges |
+|------------------+---------|
+| [2042-04-18 Fri] |       5 |
+| [2042-04-19 Sat] |       5 |
+| [2042-04-21 Mon] |      13 |
+| [2042-04-22 Tue] |       2 |
+
+#+begin_src emacs-lisp :exports code :eval no
+(sparkly-stats-report :tbl (org-sbe my-flanges))
+#+end_src
+
+: [2042-04-18 Fri]--[2042-04-22 Tue] (5 days)
+: mode     median   average    sum
+: 5        5        5.0        25
+:    ▅
+: ▅▅_█▂
+: b   e
+: ▁_▁__▂_______▁
+: 0            13
+
+
+If the value of =:end= is 'today, make today the end of the date
+range. Otherwise use the last date given.
+
+The KEY =:num= passes the report number. If nil, it defaults to 1:
+the current version only has one kind of report.
+
+Both =:rng-args= and =:frq-args= consist of =sparkly-vs= arguments,
+each of which as a list, which could be passed to each of the spark
+blocks of the output — the date range sparks and the frequency
+sparks, respectively — to control their vertical size.
+
+#+name: examples-sparkly-stats-report
+#+begin_src emacs-lisp :exports code :eval no
+  ;;;; Common usage
+  (sparkly-stats-report :tbl "| Date             | Flanges |
+                              |------------------+---------|
+                              | [2042-04-18 Fri] |       5 |
+                              | [2042-04-19 Sat] |       5 |
+                              | [2042-04-21 Mon] |      13 |
+                              | [2042-04-22 Tue] |       2 |")
+  => "\
+[2042-04-18 Fri]--[2042-04-22 Tue] (5 days)
+ mode    median    average    sum
+ 5       5         5.0        25
+   ▅
+▅▅_█▂
+b   e
+▁_▁__▂_______▁
+0           13
+"
+  ;;;; Tweak vertical stretching
+  (sparkly-stats-report :rng-args '(:lns 4) :frq-args '(:fac .5)
+                        :tbl "| Date             | Flanges |
+                              |------------------+---------|
+                              | [2042-04-18 Fri] |       5 |
+                              | [2042-04-19 Sat] |       5 |
+                              | [2042-04-21 Mon] |      13 |
+                              | [2042-04-22 Tue] |       2 |")
+  => "\
+[2042-04-18 Fri]--[2042-04-22 Tue] (5 days)
+ mode    median    average    sum
+ 5       5         5.0        25
+   █
+   █
+▄▄ █
+██_█▅
+b   e
+▄_▄__█_______▄
+0           13
+"
+  ;;;; Larger example, with latest dates first
+  (sparkly-stats-report :tbl "| Date             | Flanges |
+                              |------------------+---------|
+                              | [2042-05-03 Sat] |       5 |
+                              | [2042-05-02 Fri] |      42 |
+                              | [2042-05-01 Thu] |      14 |
+                              | [2042-04-30 Wed] |      42 |
+                              | [2042-04-27 Sun] |      42 |
+                              | [2042-04-26 Sat] |      14 |
+                              | [2042-04-25 Fri] |      27 |
+                              | [2042-04-24 Thu] |      42 |
+                              | [2042-04-22 Tue] |       2 |
+                              | [2042-04-21 Mon] |      13 |
+                              | [2042-04-19 Sat] |       5 |
+                              | [2042-04-18 Fri] |       5 |")
+  => "\
+[2042-04-18 Fri]--[2042-05-03 Sat] (16 days)
+ mode    median    average    sum
+ (0 42)  9         15.81      253
+      ▂  ▂  ▂ ▂
+      █  █  █ █
+      █▃ █  █ █
+      ██ █  █ █
+   ▅  ██▆█  █▆█
+▅▅_█▂_████__███▅
+beg          end
+▄_▁__▃_______▁▂____________▁______________▄
+0                                        42
+"
+  ;;;; With no :tbl passed — and no org table at point
+  (sparkly-stats-report) !!> error
+#+end_src
+
+** See README
+
+*** sparkly-stats-see-readme =(&optional heading narrow)=
+:PROPERTIES:
+:CUSTOM_ID:          sparkly-stats-see-readme
+:END:
+
+Open sparkly-stats's README.org file.
+
+Search for the file in sparkly-stats.el's directory.
+
+If found, open it read-only.
+
+If optional argument HEADING is passed, try to navigate to the
+heading after opening it. HEADING should be a string.
+
+If optional argument NARROW is non-nil, narrow to that heading.
+This argument has no effect if HEADING is nil or not found.
+
+*** sparkly-stats-see-news =()=
+:PROPERTIES:
+:CUSTOM_ID:          sparkly-stats-see-news
+:END:
+
+See the News in sparkly-stats's README.org file.
+
+* Contributing
+:PROPERTIES:
+:custom_id:          contributing
+:END:
+
+See my page [[https://flandrew.srht.site/listful/software.html][Software]] for information about how to contribute to any of my Emacs packages.
+
+* News
+:PROPERTIES:
+:custom_id:          news
+:END:
+** 0.1.0 (unreleased — not yet tagged)
+*** Release
+
+* License
+:PROPERTIES:
+:custom_id:          license
+:END:
+This project follows the [[https://reuse.software/][REUSE]] [[https://reuse.software/spec][Specification]] ([[https://reuse.software/faq][FAQ]]), which in turn is built upon [[https://spdx.org][SPDX]].
+
+Therefore, license and copyright information can be found in:
+- each file's comment header, or
+- an adjacent file of the same name with the additional extension =.license=, or
+- the =.reuse/dep5= file
+
+The full text of the licenses can be found in the =LICENSES= subdirectory.
