@@ -9,7 +9,7 @@
 ;; Keywords: extensions
 ;; Homepage: <https://flandrew.srht.site/listful/software.html>
 ;;---------------------------------------------------------------------------
-;; Package-Version:  0.1.1-git
+;; Package-Version:  0.1.1
 ;; Package-Requires: ((emacs "25.1")(sparkly "0.2")(xht "1.0.6")(dash "2.18"))
 ;;---------------------------------------------------------------------------
 

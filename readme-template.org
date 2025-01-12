@@ -83,7 +83,7 @@ See my page [[https://flandrew.srht.site/listful/software.html][Software]] for i
 :PROPERTIES:
 :custom_id:          news
 :END:
-** 0.1.1 (unreleased — not yet tagged)
+** 0.1.1
 *** Fixes
 **** A needed require to xht was missing, and has been fixed
 **** Docstring fixes
