@@ -5,11 +5,11 @@
 ;;---------------------------------------------------------------------------
 ;; Author:   flandrew
 ;; Created:  2023-11-12
-;; Updated:  2025-01-10
+;; Updated:  2025-01-12
 ;; Keywords: extensions
 ;; Homepage: <https://flandrew.srht.site/listful/software.html>
 ;;---------------------------------------------------------------------------
-;; Package-Version:  0.1.0
+;; Package-Version:  0.1.1-git
 ;; Package-Requires: ((emacs "25.1")(sparkly "0.2")(xht "1.0.6")(dash "2.18"))
 ;;---------------------------------------------------------------------------
 
@@ -52,9 +52,10 @@
 ;;; Code:
 ;;;; Libraries
 
-(require 'sparkly)
-(require 'time-date)
+(require 'xht)       ; <--also by the author of this package
+(require 'sparkly)   ; <--also by the author of this package
 (require 'lisp-mnt)  ; ‘lm-summary’, ‘lm-homepage’, ‘lm-version’, ‘lm-header’
+(require 'time-date)
 
 
 ;;;; Package metadata
