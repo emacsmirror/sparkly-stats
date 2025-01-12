@@ -74,7 +74,9 @@ They're described in more detail below.
 
 Given an org table, return stats and sparks.
 
-The following optional KEYS are available:
+Optional key–value pairs ARGS may be passed.
+
+The following KEYS are available:
 - =:tbl=
 - =:end=
 - =:num=

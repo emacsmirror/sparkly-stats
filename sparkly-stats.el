@@ -93,7 +93,9 @@
 (defun sparkly-stats-report (&rest args)
   "Given an org table, return stats and sparks.
 
-The following optional KEYS are available:
+Optional key–value pairs ARGS may be passed.
+
+The following KEYS are available:
 - `:tbl'
 - `:end'
 - `:num'
@@ -161,7 +163,8 @@ sparks, respectively — to control their vertical size.
 ;;;;;; Parse input
 
 (defun sparkly-stats--parse-input (&rest args)
-  "Try to parse input. Return (BEG END HTBL)."
+  "Try to parse input. Return (BEG END HTBL).
+For ARGS, see `sparkly-stats-report'."
   (-let [(&plist :tbl :end) args]
     (let* ((htbl  (sparkly-stats--orgtbl-try-read-make-1d tbl))
            (dates (->> htbl  h-keys  (-sort #'string<)))
@@ -218,17 +221,15 @@ list-of-lists and strips any headers."
 ;;;;;; Make parts of output
 
 (defun sparkly-stats--make-output (beg end values &optional num &rest args)
-  "Make output from BEG, END, LEN and NUM."
+  "Make output from BEG, END, VALUES, NUM and ARGS."
   (unless num (setq num 1))
   (pcase num
     (1 (apply #'sparkly-stats--make-output-1 beg end values args))
     (_ (error "%s is not a valid report number" num))))
 
 (defun sparkly-stats--make-output-1 (beg end values &rest args)
-  "Make output from BEG, END, and LEN.
-KEYS `:rng-args' and `:frq-args' are `sparkly-vs' params, each of
-which as a list, that can be passed to each of the two spark blocks
-of the output to control their stretch."
+  "Make output from BEG, END, and VALUES.
+For ARGS, see `sparkly-stats-report'."
   (-let* ((lbl "mode    median    average    sum")
           (beg (sparkly-stats--date-iso-to-org beg))
           (end (sparkly-stats--date-iso-to-org end))
@@ -280,7 +281,8 @@ Optional RNG-ARGS is a list of `sparks-vs' arguments."
     (format "%s\n%s" rngspk rnglbl)))
 
 (defun sparkly-stats--make-sparks-of-frequencies (values &optional frq-args)
-  "Return sparks of frequencies given list of VALUES."
+  "Return sparks of frequencies given list of VALUES.
+Optional FRQ-ARGS is a list of `sparks-vs' arguments."
   (-let* (((&plist :min :max) (sparkly-stats--make-stats values))
           (cnt-ht (h-count<-list values))
           (counts (number-sequence min max))
