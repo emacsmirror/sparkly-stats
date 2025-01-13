@@ -391,7 +391,7 @@ This argument has no effect if HEADING is nil or not found."
   (interactive)
   (let ((readme sparkly-stats--readme-org))
     (if (file-exists-p readme)
-      (let ((pr (make-progress-reporter
+        (let ((pr (make-progress-reporter
                    (format "Opening %s ... "
                            (abbreviate-file-name readme)))))
           (find-file-read-only readme)
