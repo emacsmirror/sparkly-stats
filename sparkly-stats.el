@@ -5,12 +5,12 @@
 ;;---------------------------------------------------------------------------
 ;; Author:   flandrew
 ;; Created:  2023-11-12
-;; Updated:  2025-01-12
+;; Updated:  2025-01-13
 ;; Keywords: extensions
 ;; Homepage: <https://flandrew.srht.site/listful/software.html>
 ;;---------------------------------------------------------------------------
-;; Package-Version:  0.1.1
-;; Package-Requires: ((emacs "25.1")(sparkly "0.2")(xht "1.0.6")(dash "2.18"))
+;; Package-Version:  0.1.1.1-git
+;; Package-Requires: ((emacs "25.1") (sparkly "0.2") (xht "1.0.6"))
 ;;---------------------------------------------------------------------------
 
 ;; SPDX-License-Identifier: GPL-3.0-or-later
@@ -247,7 +247,7 @@ For ARGS, see `sparkly-stats-report'."
   (let* ((len (sparkly-stats--date-range-length beg end))
          (full-ht (h-new len))
          date vals)
-    (--each (-iota len)
+    (dotimes (it len)
       (setq date (sparkly-stats--date-add-days beg it)
             vals (string-to-number
                   (h-get htbl (sparkly-stats--date-iso-to-org date) "0")))
