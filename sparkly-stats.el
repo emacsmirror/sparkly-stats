@@ -181,11 +181,11 @@ For ARGS, see `sparkly-stats-report'."
 The input may originally be:
 1) An orgtbl with 2 cols, header, therefore 2d: convert, make 1d.
 2) An orgtbl with 2 cols, no header, therefore 1d: just convert.
-3) A list-of-lists with no header: add header, convert, make 1d.
+3) A list of lists with no header: add header, convert, make 1d.
 
 This last case will happen if you use `org-sbe' to refer to a named
 table in the org file, as `org-sbe' converts the table to a
-list-of-lists and strips any headers."
+list of lists and strips any headers."
   (let ((otbl (or orgtbl (sparkly-stats--orgtbl-get-string))))
     (pcase (h-type otbl)
       ;; Will happen when using orgtbl string, or at point.
