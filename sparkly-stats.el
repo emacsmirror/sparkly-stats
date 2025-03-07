@@ -55,7 +55,7 @@
 (require 'xht)       ; <--also by the author of this package
 (require 'sparkly)   ; <--also by the author of this package
 (require 'lisp-mnt)  ; ‘lm-summary’, ‘lm-homepage’, ‘lm-version’, ‘lm-header’
-(require 'time-date)
+(require 'time-date) ; ‘date-to-time’
 
 
 ;;;; Package metadata
@@ -353,7 +353,7 @@ sequence going from BEG to END."
   (--> (list beg end)
        (-map  #'date-to-time  it)
        (apply #'time-subtract it)
-       (/ (abs it) 86400)
+       (/ (abs it) 86400)  ; (* 24 60 60)
        1+))
 
 (defun sparkly-stats--date-add-days (beg days)
