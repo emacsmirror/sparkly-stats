@@ -5,11 +5,11 @@
 ;;---------------------------------------------------------------------------
 ;; Author:   flandrew
 ;; Created:  2023-11-12
-;; Updated:  2025-01-13
+;; Updated:  2025-03-07
 ;; Keywords: extensions
 ;; Homepage: <https://flandrew.srht.site/listful/software.html>
 ;;---------------------------------------------------------------------------
-;; Package-Version:  0.1.1.1
+;; Package-Version:  0.1.2-git
 ;; Package-Requires: ((emacs "25.1") (sparkly "0.2") (xht "1.0.6"))
 ;;---------------------------------------------------------------------------
 
@@ -256,7 +256,8 @@ For ARGS, see `sparkly-stats-report'."
 
 (defun sparkly-stats--make-header (beg end len)
   "Make header from BEG, END, and LEN."
-  (format "%s--%s (%s days)" beg end len))
+  (format "%s--%s (%s day%s)"
+          beg end len (if (= 1 len) "" "s")))
 
 (defun sparkly-stats--make-stats (values)
   "Return plist of stats given list of VALUES."
