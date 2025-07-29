@@ -5,12 +5,12 @@
 ;;---------------------------------------------------------------------------
 ;; Author:   flandrew
 ;; Created:  2023-11-12
-;; Updated:  2025-03-07
+;; Updated:  2025-07-29
 ;; Keywords: extensions
 ;; Homepage: <https://flandrew.srht.site/listful/software.html>
 ;;---------------------------------------------------------------------------
-;; Package-Version:  0.1.2
-;; Package-Requires: ((emacs "25.1") (sparkly "0.2") (xht "1.0.6"))
+;; Package-Version:  0.1.3-git
+;; Package-Requires: ((emacs "25.1")(sparkly "0.2")(xht "1.0.6")(dash "2.15")(s "1.12"))
 ;;---------------------------------------------------------------------------
 
 ;; SPDX-License-Identifier: GPL-3.0-or-later
@@ -52,7 +52,9 @@
 ;;; Code:
 ;;;; Libraries
 
+(require 's)
 (require 'xht)       ; <--also by the author of this package
+(require 'dash)
 (require 'sparkly)   ; <--also by the author of this package
 (require 'lisp-mnt)  ; ‘lm-summary’, ‘lm-homepage’, ‘lm-version’, ‘lm-header’
 (require 'time-date) ; ‘date-to-time’
