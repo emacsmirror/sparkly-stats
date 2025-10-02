@@ -17,7 +17,7 @@ Visual spacing between the lines of multiline sparks can vary from none to tiny 
 
 The monospace font being used is the main reason for such differences. Try them out.
 
-/In browsers, interline spacing might look particularly large./
+*In browsers, interline spacing might look particularly large.*
 
 * Overview
 :PROPERTIES:
