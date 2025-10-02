@@ -183,9 +183,9 @@ For ARGS, see `sparkly-stats-report'."
   "Try to read orgtbl-like object ORGTBL, make it 1D.
 
 The input may originally be:
-1) An orgtbl with 2 cols, header, therefore 2d: convert, make 1d.
-2) An orgtbl with 2 cols, no header, therefore 1d: just convert.
-3) A list of lists with no header: add header, convert, make 1d.
+1) An orgtbl with 2 cols, header, therefore 2D: convert, make it 1D.
+2) An orgtbl with 2 cols, no header, therefore 1D: just convert.
+3) A list of lists with no header: add header, convert, make it 1D.
 
 This last case will happen if you use `org-sbe' to refer to a named
 table in the org file, as `org-sbe' converts the table to a
