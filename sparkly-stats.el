@@ -124,11 +124,13 @@ You can also refer to a named table by passing an `org-sbe' sexp:
 #+end_src
 
 : [2042-04-18 Fri]--[2042-04-22 Tue] (5 days)
-: mode     median   average    sum
-: 5        5        5.0        25
+:  mode     median   average    sum
+:  5        5        5.0        25
+:
 :    ▅
 : ▅▅_█▂
 : b   e
+:
 : ▁_▁__▂_______▁
 : 0            13
 
