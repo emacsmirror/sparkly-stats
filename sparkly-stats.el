@@ -9,7 +9,7 @@
 ;; Keywords: extensions
 ;; Homepage: <https://flandrew.srht.site/listful/software.html>
 ;;---------------------------------------------------------------------------
-;; Package-Version:  0.1.4
+;; Package-Version:  0.2-git
 ;; Package-Requires: ((emacs "25.1")(sparkly "0.2")(xht "1.0.6")(dash "2.15")(s "1.12"))
 ;;---------------------------------------------------------------------------
 
@@ -99,6 +99,7 @@ Optional key–value pairs ARGS may be passed.
 
 The following KEYS are available:
 - `:tbl'
+- `:beg'
 - `:end'
 - `:num'
 - `:frq-args'
@@ -134,8 +135,17 @@ You can also refer to a named table by passing an `org-sbe' sexp:
 : ▁_▁__▂_______▁
 : 0            13
 
-If the value of `:end' is \\='today, make today the end of the date
-range. Otherwise use the last date given.
+If the value of `:beg' is:
+- some date, use it for the end of the date range.
+- nil, use the last date given by the table.
+
+If the value of `:end' is:
+- \\='today, make today the end of the date range.
+- some date, use it for the end of the date range.
+- nil, use the last date given by the table.
+
+If a date is passed for `:beg' and/or `:end', it must be a string in
+YYYY-MM-DD format (e.g. \"2042-04-29\").
 
 The KEY `:num' passes the report number. If nil, it defaults to 1:
 the current version only has one kind of report.
@@ -169,15 +179,25 @@ sparks, respectively — to control their vertical size.
 (defun sparkly-stats--parse-input (&rest args)
   "Try to parse input. Return (BEG END HTBL).
 For ARGS, see `sparkly-stats-report'."
-  (-let [(&plist :tbl :end) args]
+  (-let [(&plist :tbl :beg :end) args]
     (let* ((htbl  (sparkly-stats--orgtbl-try-read-make-1d tbl))
            (dates (->> htbl  h-keys  (-sort #'string<)))
-           (beg   (-> dates  car  sparkly-stats--date-org-to-iso))
+           (beg   (pcase beg
+                    ('nil   (-> dates        car
+                                sparkly-stats--date-org-to-iso))
+                    (_      (sparkly-stats--iso-date-str-or-error beg))))
            (end   (pcase end
                     ('today (format-time-string "%F"))
                     ('nil   (-> dates  last  car
-                                sparkly-stats--date-org-to-iso)))))
+                                sparkly-stats--date-org-to-iso))
+                    (_      (sparkly-stats--iso-date-str-or-error end)))))
       (list :beg beg :end end :htbl htbl))))
+
+(defun sparkly-stats--iso-date-str-or-error (date)
+  "If DATE is a string in YYYY-MM-DD format, return it; else error."
+  (if (string-match-p "^[0-9]\\{4\\}-[0-9]\\{2\\}-[0-9]\\{2\\}$" date)
+      date
+    (error "%s is not a string in YYYY-MM-DD format" date)))
 
 (defun sparkly-stats--orgtbl-try-read-make-1d (&optional orgtbl)
   "Try to read orgtbl-like object ORGTBL, make it 1D.

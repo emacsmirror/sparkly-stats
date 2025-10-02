@@ -78,6 +78,7 @@ Optional key–value pairs ARGS may be passed.
 
 The following KEYS are available:
 - =:tbl=
+- =:beg=
 - =:end=
 - =:num=
 - =:frq-args=
@@ -114,8 +115,17 @@ You can also refer to a named table by passing an =org-sbe= sexp:
 : 0            13
 
 
-If the value of =:end= is 'today, make today the end of the date
-range. Otherwise use the last date given.
+If the value of =:beg= is:
+- some date, use it for the end of the date range.
+- nil, use the last date given by the table.
+
+If the value of =:end= is:
+- 'today, make today the end of the date range.
+- some date, use it for the end of the date range.
+- nil, use the last date given by the table.
+
+If a date is passed for =:beg= and/or =:end=, it must be a string in
+YYYY-MM-DD format (e.g. "2042-04-29").
 
 The KEY =:num= passes the report number. If nil, it defaults to 1:
 the current version only has one kind of report.
@@ -199,6 +209,166 @@ beg          end
 ▄_▁__▃_______▁▂____________▁______________▄
 0                                        42
 "
+
+  ;;;; Same, but restricting the dates range
+  ;;;;; Only the beginning
+  (sparkly-stats-report :beg "2042-04-28"
+                        :tbl "| Date             | Flanges |
+                              |------------------+---------|
+                              | [2042-05-03 Sat] |       5 |
+                              | [2042-05-02 Fri] |      42 |
+                              | [2042-05-01 Thu] |      14 |
+                              | [2042-04-30 Wed] |      42 |
+                              | [2042-04-27 Sun] |      42 |
+                              | [2042-04-26 Sat] |      14 |
+                              | [2042-04-25 Fri] |      27 |
+                              | [2042-04-24 Thu] |      42 |
+                              | [2042-04-22 Tue] |       2 |
+                              | [2042-04-21 Mon] |      13 |
+                              | [2042-04-19 Sat] |       5 |
+                              | [2042-04-18 Fri] |       5 |")
+  => "[2042-04-28 Mon]--[2042-05-03 Sat] (6 days)
+ mode    median    average    sum
+ (0 42)  9.5       17.17      103
+
+  ▂ ▂
+  █ █
+  █ █
+  █ █
+  █▆█
+__███▅
+b    e
+
+▂____▁________▁___________________________▂
+0                                        42
+"
+  ;;;;; Only the end
+  (sparkly-stats-report :end "2042-04-29"
+                        :tbl "| Date             | Flanges |
+                              |------------------+---------|
+                              | [2042-05-03 Sat] |       5 |
+                              | [2042-05-02 Fri] |      42 |
+                              | [2042-05-01 Thu] |      14 |
+                              | [2042-04-30 Wed] |      42 |
+                              | [2042-04-27 Sun] |      42 |
+                              | [2042-04-26 Sat] |      14 |
+                              | [2042-04-25 Fri] |      27 |
+                              | [2042-04-24 Thu] |      42 |
+                              | [2042-04-22 Tue] |       2 |
+                              | [2042-04-21 Mon] |      13 |
+                              | [2042-04-19 Sat] |       5 |
+                              | [2042-04-18 Fri] |       5 |")
+  => "[2042-04-18 Fri]--[2042-04-29 Tue] (12 days)
+ mode    median    average    sum
+ 0       5         12.5       150
+
+      ▂  ▂
+      █  █
+      █▃ █
+      ██ █
+   ▅  ██▆█
+▅▅_█▂_████__
+beg      end
+
+▄_▁__▂_______▁▁____________▁______________▂
+0                                        42
+"
+
+  ;;;;; Both the beginning and the end
+  (sparkly-stats-report :beg "2042-04-22" :end "2042-04-29"
+                        :tbl "| Date             | Flanges |
+                              |------------------+---------|
+                              | [2042-05-03 Sat] |       5 |
+                              | [2042-05-02 Fri] |      42 |
+                              | [2042-05-01 Thu] |      14 |
+                              | [2042-04-30 Wed] |      42 |
+                              | [2042-04-27 Sun] |      42 |
+                              | [2042-04-26 Sat] |      14 |
+                              | [2042-04-25 Fri] |      27 |
+                              | [2042-04-24 Thu] |      42 |
+                              | [2042-04-22 Tue] |       2 |
+                              | [2042-04-21 Mon] |      13 |
+                              | [2042-04-19 Sat] |       5 |
+                              | [2042-04-18 Fri] |       5 |")
+  => "[2042-04-22 Tue]--[2042-04-29 Tue] (8 days)
+ mode    median    average    sum
+ 0       8         15.88      127
+
+  ▂  ▂
+  █  █
+  █▃ █
+  ██ █
+  ██▆█
+▂_████__
+beg  end
+
+▃_▁___________▁____________▁______________▂
+0                                        42
+"
+
+  ;;;;; Same, but with dates that are outside the table's range
+  (sparkly-stats-report :beg "2042-04-01" :end "2042-05-31"
+                        :tbl "| Date             | Flanges |
+                              |------------------+---------|
+                              | [2042-05-03 Sat] |       5 |
+                              | [2042-05-02 Fri] |      42 |
+                              | [2042-05-01 Thu] |      14 |
+                              | [2042-04-30 Wed] |      42 |
+                              | [2042-04-27 Sun] |      42 |
+                              | [2042-04-26 Sat] |      14 |
+                              | [2042-04-25 Fri] |      27 |
+                              | [2042-04-24 Thu] |      42 |
+                              | [2042-04-22 Tue] |       2 |
+                              | [2042-04-21 Mon] |      13 |
+                              | [2042-04-19 Sat] |       5 |
+                              | [2042-04-18 Fri] |       5 |")
+  => "[2042-04-01 Tue]--[2042-05-31 Sat] (61 days)
+ mode    median    average    sum
+ 0       0         4.15       253
+
+                       ▂  ▂  ▂ ▂
+                       █  █  █ █
+                       █▃ █  █ █
+                       ██ █  █ █
+                    ▅  ██▆█  █▆█
+_________________▅▅_█▂_████__███▅____________________________
+beg                                                       end
+
+▁
+█
+█
+█
+█
+█
+█_▁__▃_______▁▂____________▁______________▄
+0                                        42
+"
+
+  ;;;;; Dates, if passed, must be strings in YYYY-MM-DD format
+  (sparkly-stats-report :beg '2042-04-15
+                        :tbl "| Date             | Flanges |
+                              |------------------+---------|
+                              | [2042-04-21 Mon] |      13 |
+                              | [2042-04-19 Sat] |       5 |
+                              | [2042-04-18 Fri] |       5 |")
+  !!> error
+
+  (sparkly-stats-report :beg "20420415"
+                        :tbl "| Date             | Flanges |
+                              |------------------+---------|
+                              | [2042-04-21 Mon] |      13 |
+                              | [2042-04-19 Sat] |       5 |
+                              | [2042-04-18 Fri] |       5 |")
+  !!> error
+
+  (sparkly-stats-report :end "[2042-04-22 Tue]"
+                        :tbl "| Date             | Flanges |
+                              |------------------+---------|
+                              | [2042-04-21 Mon] |      13 |
+                              | [2042-04-19 Sat] |       5 |
+                              | [2042-04-18 Fri] |       5 |")
+  !!> error
+
   ;;;; With no :tbl passed — and no org table at point
   (sparkly-stats-report) !!> error
 #+end_src
@@ -240,6 +410,17 @@ See my page [[https://flandrew.srht.site/listful/software.html][Software]] for i
 :PROPERTIES:
 :custom_id:          news
 :END:
+
+** 0.2.0 (unreleased — not yet tagged)
+:PROPERTIES:
+:custom_id:          news-0.2.0
+:END:
+
+*** New features
+
+**** You can now restrict the beginning of the date range with :beg "YYYY-MM-DD"
+
+**** You can now restrict the end of the date range with :end "YYYY-MM-DD"
 
 ** 0.1.4
 :PROPERTIES:
