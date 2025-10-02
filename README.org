@@ -1,5 +1,5 @@
-#+title: Sparkly Stats
 #+options: prop:nil  num:nil  eval:no  -:nil  toc:nil
+#+title: Sparkly Stats
 #+toc: headlines t
 
 * A note on spacing
@@ -14,7 +14,7 @@ Visual spacing between the lines of multiline sparks can vary from none to tiny 
 
 The monospace font being used is the main reason for such differences. Try them out.
 
-/In browsers, interline spacing might look particularly large./
+*In browsers, interline spacing might look particularly large.*
 
 * Overview
 :PROPERTIES:
@@ -103,11 +103,13 @@ You can also refer to a named table by passing an =org-sbe= sexp:
 #+end_src
 
 : [2042-04-18 Fri]--[2042-04-22 Tue] (5 days)
-: mode     median   average    sum
-: 5        5        5.0        25
+:  mode     median   average    sum
+:  5        5        5.0        25
+:
 :    ▅
 : ▅▅_█▂
 : b   e
+:
 : ▁_▁__▂_______▁
 : 0            13
 
@@ -136,9 +138,11 @@ sparks, respectively — to control their vertical size.
 [2042-04-18 Fri]--[2042-04-22 Tue] (5 days)
  mode    median    average    sum
  5       5         5.0        25
+
    ▅
 ▅▅_█▂
 b   e
+
 ▁_▁__▂_______▁
 0           13
 "
@@ -154,11 +158,13 @@ b   e
 [2042-04-18 Fri]--[2042-04-22 Tue] (5 days)
  mode    median    average    sum
  5       5         5.0        25
+
    █
    █
 ▄▄ █
 ██_█▅
 b   e
+
 ▄_▄__█_______▄
 0           13
 "
@@ -181,6 +187,7 @@ b   e
 [2042-04-18 Fri]--[2042-05-03 Sat] (16 days)
  mode    median    average    sum
  (0 42)  9         15.81      253
+
       ▂  ▂  ▂ ▂
       █  █  █ █
       █▃ █  █ █
@@ -188,6 +195,7 @@ b   e
    ▅  ██▆█  █▆█
 ▅▅_█▂_████__███▅
 beg          end
+
 ▄_▁__▃_______▁▂____________▁______________▄
 0                                        42
 "
@@ -232,11 +240,51 @@ See my page [[https://flandrew.srht.site/listful/software.html][Software]] for i
 :PROPERTIES:
 :custom_id:          news
 :END:
-** 0.1.1
+
+** 0.1.4 (unreleased — not yet tagged)
+:PROPERTIES:
+:custom_id:          news-0.1.4
+:END:
+
 *** Fixes
+
+**** Fixed unnecessarily tight spacing in sparkly-stats-report
+Added one empty line before and one empty line after the first block of sparks (date range).
+
+** 0.1.3 (untagged)
+:PROPERTIES:
+:custom_id:          news-0.1.3
+:END:
+
+*** Fixes
+
+**** Previously implicit package dependencies are now explicit
+
+** 0.1.2 (untagged)
+:PROPERTIES:
+:custom_id:          news-0.1.2
+:END:
+
+*** Fixes
+
+**** Fixed detection of singular/plural of number of elapsed days
+
+** 0.1.1
+:PROPERTIES:
+:custom_id:          news-0.1.1
+:END:
+
+*** Fixes
+
 **** A needed require to xht was missing, and has been fixed
+
 **** Docstring fixes
+
 ** 0.1.0
+:PROPERTIES:
+:custom_id:          news-0.1.1
+:END:
+
 *** Release
 
 * License
