@@ -5,11 +5,11 @@
 ;;---------------------------------------------------------------------------
 ;; Author:   flandrew
 ;; Created:  2023-11-12
-;; Updated:  2025-07-29
+;; Updated:  2025-10-02
 ;; Keywords: extensions
 ;; Homepage: <https://flandrew.srht.site/listful/software.html>
 ;;---------------------------------------------------------------------------
-;; Package-Version:  0.1.3
+;; Package-Version:  0.1.4-git
 ;; Package-Requires: ((emacs "25.1")(sparkly "0.2")(xht "1.0.6")(dash "2.15")(s "1.12"))
 ;;---------------------------------------------------------------------------
 
@@ -241,7 +241,7 @@ For ARGS, see `sparkly-stats-report'."
           ((&plist :rng-args :frq-args) args)
           (rng (sparkly-stats--make-sparks-of-date-range  values rng-args))
           (frq (sparkly-stats--make-sparks-of-frequencies values frq-args)))
-    (format "%s\n %s\n %-8s%-10s%-11s%s\n%s\n%s"
+    (format "%s\n %s\n %-8s%-10s%-11s%s\n\n%s\n\n%s"
             hdr   lbl  mod med avg sum  rng frq)))
 
 (defun sparkly-stats--make-values (beg end htbl)
