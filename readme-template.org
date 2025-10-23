@@ -83,10 +83,31 @@ See my page [[https://flandrew.srht.site/listful/software.html][Software]] for i
 :PROPERTIES:
 :custom_id:          news
 :END:
+** 0.3.0 (unreleased — not yet tagged)
+:PROPERTIES:
+:custom_id:          news-0.3.0
+:END:
+*** Sparkly Stats News
+This release brings sparks for weekday frequencies, sparks for month frequencies, and three new report options.
+
+The default report number, if =:num= is not passed, is now =2=. If you prefer the original, simply customize =sparkly-report-default= to =1=.
+*** New features
+**** New reports
+***** Report #0
+Same as Report #1, but without sparks: just stats numbers.
+***** Report #2
+Same as Report #1, plus weekday frequency sparks.
+***** Report #3
+Same as Report #2, plus month frequency sparks.
+**** New customizable variables
+***** =sparkly-report-default=
+It defaults to =2=.
 ** 0.2.0
 :PROPERTIES:
 :custom_id:          news-0.2.0
 :END:
+*** Sparkly Stats News
+You can now pick date ranges for your report.
 *** New features
 **** You can now restrict the beginning of the date range with :beg "YYYY-MM-DD"
 **** You can now restrict the end of the date range with :end "YYYY-MM-DD"
