@@ -77,12 +77,8 @@ Given an org table, return stats and sparks.
 Optional key–value pairs ARGS may be passed.
 
 The following KEYS are available:
-- =:tbl=
-- =:beg=
-- =:end=
-- =:num=
-- =:frq-args=
-- =:rng-args=
+=:tbl=, =:beg=, =:end=, =:num=,
+=:frq-args=, =:rng-args=, =:wdf-args=, =:mof-args=
 
 If the value of =:tbl= is nil, look for an org table at point and
 insert the output after it (useful mostly for interactive use).
@@ -103,17 +99,22 @@ You can also refer to a named table by passing an =org-sbe= sexp:
 (sparkly-stats-report :tbl (org-sbe my-flanges))
 #+end_src
 
-: [2042-04-18 Fri]--[2042-04-22 Tue] (5 days)
-:  mode     median   average    sum
-:  5        5        5.0        25
-:
-:    ▅
-: ▅▅_█▂
-: b   e
-:
-: ▁_▁__▂_______▁
-: 0            13
+#+begin_example
+[2042-04-18 Fri]--[2042-04-22 Tue] (5 days)
+ mode    median    average    sum
+ 5       5         5.0        25
 
+   ▅
+▅▅_█▂
+b   e
+
+▁_▁__▂_______▁
+0           13
+
+▅
+█▂__▅▅_
+MTWTFSS
+#+end_example
 
 If the value of =:beg= is:
 - some date, use it for the end of the date range.
@@ -127,18 +128,29 @@ If the value of =:end= is:
 If a date is passed for =:beg= and/or =:end=, it must be a string in
 YYYY-MM-DD format (e.g. "2042-04-29").
 
-The KEY =:num= passes the report number. If nil, it defaults to 1:
-the current version only has one kind of report.
+The KEY =:num= is the report number. If nil, use the value of
+customizable variable =sparkly-report-default=, which defaults to 2.
+- Report 0: header and basic stats
+- Report 1: Report 0 plus date range sparks, frequency sparks.
+- Report 2: Report 1 plus weekday frequency sparks.
+- Report 3: Report 2 plus month frequency sparks.
 
-Both =:rng-args= and =:frq-args= consist of =sparkly-vs= arguments,
-each of which as a list, which could be passed to each of the spark
-blocks of the output — the date range sparks and the frequency
-sparks, respectively — to control their vertical size.
+Finally, =:rng-args=, =:frq-args=, =:wdf-args=, and =:mof-args= are all
+=sparkly-vs= arguments, each of which a list, which could be passed to
+each of the spark blocks of the output to control their vertical size:
+
+| Key       | Sparks for...     |
+|-----------+-------------------|
+| =:rng-args= | date range        |
+| =:frq-args= | frequency         |
+| =:wdf-args= | weekday frequency |
+| =:mof-args= | month frequency   |
 
 #+name: examples-sparkly-stats-report
 #+begin_src emacs-lisp :exports code :eval no
   ;;;; Common usage
-  (sparkly-stats-report :tbl "| Date             | Flanges |
+  (sparkly-stats-report :num 1
+                        :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-04-18 Fri] |       5 |
                               | [2042-04-19 Sat] |       5 |
@@ -157,7 +169,7 @@ b   e
 0           13
 "
   ;;;; Tweak vertical stretching
-  (sparkly-stats-report :rng-args '(:lns 4) :frq-args '(:fac .5)
+  (sparkly-stats-report :num 1 :rng-args '(:lns 4) :frq-args '(:fac .5)
                         :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-04-18 Fri] |       5 |
@@ -179,7 +191,8 @@ b   e
 0           13
 "
   ;;;; Larger example, with latest dates first
-  (sparkly-stats-report :tbl "| Date             | Flanges |
+  (sparkly-stats-report :num 1
+                        :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-05-03 Sat] |       5 |
                               | [2042-05-02 Fri] |      42 |
@@ -212,7 +225,7 @@ beg          end
 
   ;;;; Same, but restricting the dates range
   ;;;;; Only the beginning
-  (sparkly-stats-report :beg "2042-04-28"
+  (sparkly-stats-report :num 1 :beg "2042-04-28"
                         :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-05-03 Sat] |       5 |
@@ -227,7 +240,8 @@ beg          end
                               | [2042-04-21 Mon] |      13 |
                               | [2042-04-19 Sat] |       5 |
                               | [2042-04-18 Fri] |       5 |")
-  => "[2042-04-28 Mon]--[2042-05-03 Sat] (6 days)
+  => "\
+[2042-04-28 Mon]--[2042-05-03 Sat] (6 days)
  mode    median    average    sum
  (0 42)  9.5       17.17      103
 
@@ -243,7 +257,7 @@ b    e
 0                                        42
 "
   ;;;;; Only the end
-  (sparkly-stats-report :end "2042-04-29"
+  (sparkly-stats-report :num 1 :end "2042-04-29"
                         :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-05-03 Sat] |       5 |
@@ -258,7 +272,8 @@ b    e
                               | [2042-04-21 Mon] |      13 |
                               | [2042-04-19 Sat] |       5 |
                               | [2042-04-18 Fri] |       5 |")
-  => "[2042-04-18 Fri]--[2042-04-29 Tue] (12 days)
+  => "\
+[2042-04-18 Fri]--[2042-04-29 Tue] (12 days)
  mode    median    average    sum
  0       5         12.5       150
 
@@ -275,7 +290,7 @@ beg      end
 "
 
   ;;;;; Both the beginning and the end
-  (sparkly-stats-report :beg "2042-04-22" :end "2042-04-29"
+  (sparkly-stats-report :num 1 :beg "2042-04-22" :end "2042-04-29"
                         :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-05-03 Sat] |       5 |
@@ -290,7 +305,8 @@ beg      end
                               | [2042-04-21 Mon] |      13 |
                               | [2042-04-19 Sat] |       5 |
                               | [2042-04-18 Fri] |       5 |")
-  => "[2042-04-22 Tue]--[2042-04-29 Tue] (8 days)
+  => "\
+[2042-04-22 Tue]--[2042-04-29 Tue] (8 days)
  mode    median    average    sum
  0       8         15.88      127
 
@@ -307,7 +323,7 @@ beg  end
 "
 
   ;;;;; Same, but with dates that are outside the table's range
-  (sparkly-stats-report :beg "2042-04-01" :end "2042-05-31"
+  (sparkly-stats-report :num 1 :beg "2042-04-01" :end "2042-05-31"
                         :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-05-03 Sat] |       5 |
@@ -322,7 +338,8 @@ beg  end
                               | [2042-04-21 Mon] |      13 |
                               | [2042-04-19 Sat] |       5 |
                               | [2042-04-18 Fri] |       5 |")
-  => "[2042-04-01 Tue]--[2042-05-31 Sat] (61 days)
+  => "\
+[2042-04-01 Tue]--[2042-05-31 Sat] (61 days)
  mode    median    average    sum
  0       0         4.15       253
 
@@ -342,6 +359,51 @@ beg                                                       end
 █
 █_▁__▃_______▁▂____________▁______________▄
 0                                        42
+"
+
+  ;;;;; Include weekday frequencies — report #2
+  (sparkly-stats-report :num 2
+                        :tbl "| Date             | Flanges |
+                              |------------------+---------|
+                              | [2042-05-03 Sat] |       5 |
+                              | [2042-05-02 Fri] |      42 |
+                              | [2042-05-01 Thu] |      14 |
+                              | [2042-04-30 Wed] |      42 |
+                              | [2042-04-27 Sun] |      42 |
+                              | [2042-04-26 Sat] |      14 |
+                              | [2042-04-25 Fri] |      27 |
+                              | [2042-04-24 Thu] |      42 |
+                              | [2042-04-22 Tue] |       2 |
+                              | [2042-04-21 Mon] |      13 |
+                              | [2042-04-19 Sat] |       5 |
+                              | [2042-04-18 Fri] |       5 |")
+  => "\
+[2042-04-18 Fri]--[2042-05-03 Sat] (16 days)
+ mode    median    average    sum
+ (0 42)  9         15.81      253
+
+      ▂  ▂  ▂ ▂
+      █  █  █ █
+      █▃ █  █ █
+      ██ █  █ █
+   ▅  ██▆█  █▆█
+▅▅_█▂_████__███▅
+beg          end
+
+▄_▁__▃_______▁▂____________▁______________▄
+0                                        42
+
+    ▂
+    █
+    █
+   ██
+  ▂██ ▂
+  ███ █
+  ███ █
+  █████
+▅ █████
+█▂█████
+MTWTFSS
 "
 
   ;;;;; Dates, if passed, must be strings in YYYY-MM-DD format
@@ -411,10 +473,41 @@ See my page [[https://flandrew.srht.site/listful/software.html][Software]] for i
 :custom_id:          news
 :END:
 
+** 0.3.0 (unreleased — not yet tagged)
+:PROPERTIES:
+:custom_id:          news-0.3.0
+:END:
+
+*** Sparkly Stats News
+This release brings sparks for weekday frequencies, sparks for month frequencies, and three new report options.
+
+The default report number, if =:num= is not passed, is now =2=. If you prefer the original, simply customize =sparkly-report-default= to =1=.
+
+*** New features
+
+**** New reports
+
+***** Report #0
+Same as Report #1, but without sparks: just stats numbers.
+
+***** Report #2
+Same as Report #1, plus weekday frequency sparks.
+
+***** Report #3
+Same as Report #2, plus month frequency sparks.
+
+**** New customizable variables
+
+***** =sparkly-report-default=
+It defaults to =2=.
+
 ** 0.2.0
 :PROPERTIES:
 :custom_id:          news-0.2.0
 :END:
+
+*** Sparkly Stats News
+You can now pick date ranges for your report.
 
 *** New features
 
