@@ -73,7 +73,8 @@
 
 (exemplify-ert sparkly-stats-report
   ;;;; Common usage
-  (sparkly-stats-report :tbl "| Date             | Flanges |
+  (sparkly-stats-report :num 1
+                        :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-04-18 Fri] |       5 |
                               | [2042-04-19 Sat] |       5 |
@@ -92,7 +93,7 @@ b   e
 0           13
 "
   ;;;; Tweak vertical stretching
-  (sparkly-stats-report :rng-args '(:lns 4) :frq-args '(:fac .5)
+  (sparkly-stats-report :num 1 :rng-args '(:lns 4) :frq-args '(:fac .5)
                         :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-04-18 Fri] |       5 |
@@ -114,7 +115,8 @@ b   e
 0           13
 "
   ;;;; Larger example, with latest dates first
-  (sparkly-stats-report :tbl "| Date             | Flanges |
+  (sparkly-stats-report :num 1
+                        :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-05-03 Sat] |       5 |
                               | [2042-05-02 Fri] |      42 |
@@ -147,7 +149,7 @@ beg          end
 
   ;;;; Same, but restricting the dates range
   ;;;;; Only the beginning
-  (sparkly-stats-report :beg "2042-04-28"
+  (sparkly-stats-report :num 1 :beg "2042-04-28"
                         :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-05-03 Sat] |       5 |
@@ -162,7 +164,8 @@ beg          end
                               | [2042-04-21 Mon] |      13 |
                               | [2042-04-19 Sat] |       5 |
                               | [2042-04-18 Fri] |       5 |")
-  => "[2042-04-28 Mon]--[2042-05-03 Sat] (6 days)
+  => "\
+[2042-04-28 Mon]--[2042-05-03 Sat] (6 days)
  mode    median    average    sum
  (0 42)  9.5       17.17      103
 
@@ -178,7 +181,7 @@ b    e
 0                                        42
 "
   ;;;;; Only the end
-  (sparkly-stats-report :end "2042-04-29"
+  (sparkly-stats-report :num 1 :end "2042-04-29"
                         :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-05-03 Sat] |       5 |
@@ -193,7 +196,8 @@ b    e
                               | [2042-04-21 Mon] |      13 |
                               | [2042-04-19 Sat] |       5 |
                               | [2042-04-18 Fri] |       5 |")
-  => "[2042-04-18 Fri]--[2042-04-29 Tue] (12 days)
+  => "\
+[2042-04-18 Fri]--[2042-04-29 Tue] (12 days)
  mode    median    average    sum
  0       5         12.5       150
 
@@ -210,7 +214,7 @@ beg      end
 "
 
   ;;;;; Both the beginning and the end
-  (sparkly-stats-report :beg "2042-04-22" :end "2042-04-29"
+  (sparkly-stats-report :num 1 :beg "2042-04-22" :end "2042-04-29"
                         :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-05-03 Sat] |       5 |
@@ -225,7 +229,8 @@ beg      end
                               | [2042-04-21 Mon] |      13 |
                               | [2042-04-19 Sat] |       5 |
                               | [2042-04-18 Fri] |       5 |")
-  => "[2042-04-22 Tue]--[2042-04-29 Tue] (8 days)
+  => "\
+[2042-04-22 Tue]--[2042-04-29 Tue] (8 days)
  mode    median    average    sum
  0       8         15.88      127
 
@@ -242,7 +247,7 @@ beg  end
 "
 
   ;;;;; Same, but with dates that are outside the table's range
-  (sparkly-stats-report :beg "2042-04-01" :end "2042-05-31"
+  (sparkly-stats-report :num 1 :beg "2042-04-01" :end "2042-05-31"
                         :tbl "| Date             | Flanges |
                               |------------------+---------|
                               | [2042-05-03 Sat] |       5 |
@@ -257,7 +262,8 @@ beg  end
                               | [2042-04-21 Mon] |      13 |
                               | [2042-04-19 Sat] |       5 |
                               | [2042-04-18 Fri] |       5 |")
-  => "[2042-04-01 Tue]--[2042-05-31 Sat] (61 days)
+  => "\
+[2042-04-01 Tue]--[2042-05-31 Sat] (61 days)
  mode    median    average    sum
  0       0         4.15       253
 
@@ -277,6 +283,51 @@ beg                                                       end
 █
 █_▁__▃_______▁▂____________▁______________▄
 0                                        42
+"
+
+  ;;;;; Include weekday frequencies — report #2
+  (sparkly-stats-report :num 2
+                        :tbl "| Date             | Flanges |
+                              |------------------+---------|
+                              | [2042-05-03 Sat] |       5 |
+                              | [2042-05-02 Fri] |      42 |
+                              | [2042-05-01 Thu] |      14 |
+                              | [2042-04-30 Wed] |      42 |
+                              | [2042-04-27 Sun] |      42 |
+                              | [2042-04-26 Sat] |      14 |
+                              | [2042-04-25 Fri] |      27 |
+                              | [2042-04-24 Thu] |      42 |
+                              | [2042-04-22 Tue] |       2 |
+                              | [2042-04-21 Mon] |      13 |
+                              | [2042-04-19 Sat] |       5 |
+                              | [2042-04-18 Fri] |       5 |")
+  => "\
+[2042-04-18 Fri]--[2042-05-03 Sat] (16 days)
+ mode    median    average    sum
+ (0 42)  9         15.81      253
+
+      ▂  ▂  ▂ ▂
+      █  █  █ █
+      █▃ █  █ █
+      ██ █  █ █
+   ▅  ██▆█  █▆█
+▅▅_█▂_████__███▅
+beg          end
+
+▄_▁__▃_______▁▂____________▁______________▄
+0                                        42
+
+    ▂
+    █
+    █
+   ██
+  ▂██ ▂
+  ███ █
+  ███ █
+  █████
+▅ █████
+█▂█████
+MTWTFSS
 "
 
   ;;;;; Dates, if passed, must be strings in YYYY-MM-DD format

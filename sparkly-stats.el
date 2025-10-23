@@ -5,11 +5,11 @@
 ;;---------------------------------------------------------------------------
 ;; Author:   flandrew
 ;; Created:  2023-11-12
-;; Updated:  2025-10-02
+;; Updated:  2025-10-23
 ;; Keywords: extensions
 ;; Homepage: <https://flandrew.srht.site/listful/software.html>
 ;;---------------------------------------------------------------------------
-;; Package-Version:  0.2.0
+;; Package-Version:  0.3-git
 ;; Package-Requires: ((emacs "25.1")(sparkly "0.2")(xht "1.0.6")(dash "2.15")(s "1.12"))
 ;;---------------------------------------------------------------------------
 
@@ -87,6 +87,12 @@
   :link  `(file-link :tag "README.org" ,sparkly-stats--readme-org)
   :link  `(url-link  :tag "Homepage"   ,sparkly-stats--homepage))
 
+(defcustom sparkly-report-default 2
+  "Default report number to use.
+When no `:num' is passed to `sparkly-stats-report', use this."
+  :package-version '(sparkly-stats "0.3.0")
+  :type '(choice (const 0) (const 1) (const 2) (const 3)))
+
 
 ;;;; Functions
 ;;;;; Report
@@ -98,12 +104,8 @@
 Optional key–value pairs ARGS may be passed.
 
 The following KEYS are available:
-- `:tbl'
-- `:beg'
-- `:end'
-- `:num'
-- `:frq-args'
-- `:rng-args'
+`:tbl', `:beg', `:end', `:num',
+`:frq-args', `:rng-args', `:wdf-args', `:mof-args'
 
 If the value of `:tbl' is nil, look for an org table at point and
 insert the output after it (useful mostly for interactive use).
@@ -124,16 +126,22 @@ You can also refer to a named table by passing an `org-sbe' sexp:
 \(sparkly-stats-report :tbl (org-sbe my-flanges))
 #+end_src
 
-: [2042-04-18 Fri]--[2042-04-22 Tue] (5 days)
-:  mode     median   average    sum
-:  5        5        5.0        25
-:
-:    ▅
-: ▅▅_█▂
-: b   e
-:
-: ▁_▁__▂_______▁
-: 0            13
+#+begin_example
+[2042-04-18 Fri]--[2042-04-22 Tue] (5 days)
+ mode    median    average    sum
+ 5       5         5.0        25
+
+   ▅
+▅▅_█▂
+b   e
+
+▁_▁__▂_______▁
+0           13
+
+▅
+█▂__▅▅_
+MTWTFSS
+#+end_example
 
 If the value of `:beg' is:
 - some date, use it for the end of the date range.
@@ -147,22 +155,32 @@ If the value of `:end' is:
 If a date is passed for `:beg' and/or `:end', it must be a string in
 YYYY-MM-DD format (e.g. \"2042-04-29\").
 
-The KEY `:num' passes the report number. If nil, it defaults to 1:
-the current version only has one kind of report.
+The KEY `:num' is the report number. If nil, use the value of
+customizable variable `sparkly-report-default', which defaults to 2.
+- Report 0: header and basic stats
+- Report 1: Report 0 plus date range sparks, frequency sparks.
+- Report 2: Report 1 plus weekday frequency sparks.
+- Report 3: Report 2 plus month frequency sparks.
 
-Both `:rng-args' and `:frq-args' consist of `sparkly-vs' arguments,
-each of which as a list, which could be passed to each of the spark
-blocks of the output — the date range sparks and the frequency
-sparks, respectively — to control their vertical size.
+Finally, `:rng-args', `:frq-args', `:wdf-args', and `:mof-args' are all
+`sparkly-vs' arguments, each of which a list, which could be passed to
+each of the spark blocks of the output to control their vertical size:
+
+| Key         | Sparks for...     |
+|-------------+-------------------|
+| `:rng-args' | date range        |
+| `:frq-args' | frequency         |
+| `:wdf-args' | weekday frequency |
+| `:mof-args' | month frequency   |
 
 \(fn &optional KEY-1 VALUE-1 KEY-2 VALUE-2 ...)"
   (interactive)
-  (-let* (((&plist :tbl :num :rng-args :frq-args) args)
+  (-let* (((&plist :tbl :num :rng-args :frq-args :wdf-args :mof-args) args)
           ((&plist :beg :end :htbl) (apply #'sparkly-stats--parse-input args))
-          (values (sparkly-stats--make-values beg end htbl))
-          (output (--> (sparkly-stats--make-output beg end values num
-                                                   :rng-args rng-args
-                                                   :frq-args frq-args)
+          (output (--> (sparkly-stats--make-output
+                        beg end htbl num
+                        :rng-args rng-args :frq-args frq-args
+                        :wdf-args wdf-args :mof-args mof-args)
                        ;; If no ORGTBL, we're at point.
                        ;; So we add leading colons "by hand".
                        (if tbl it (s-replace "\n" "\n: " (format "\n%s" it)))
@@ -195,9 +213,9 @@ For ARGS, see `sparkly-stats-report'."
 
 (defun sparkly-stats--iso-date-str-or-error (date)
   "If DATE is a string in YYYY-MM-DD format, return it; else error."
-  (if (string-match-p "^[0-9]\\{4\\}-[0-9]\\{2\\}-[0-9]\\{2\\}$" date)
-      date
-    (error "%s is not a string in YYYY-MM-DD format" date)))
+  (let ((date-re "^[0-9]\\{4\\}-[0-9]\\{2\\}-[0-9]\\{2\\}$")
+        (err-msg "%s is not a string in YYYY-MM-DD format"))
+    (if (string-match-p date-re date) date (error err-msg date))))
 
 (defun sparkly-stats--orgtbl-try-read-make-1d (&optional orgtbl)
   "Try to read orgtbl-like object ORGTBL, make it 1D.
@@ -243,54 +261,95 @@ list of lists and strips any headers."
 
 
 ;;;;;; Make parts of output
+;;;;;;; Make output
 
-(defun sparkly-stats--make-output (beg end values &optional num &rest args)
-  "Make output from BEG, END, VALUES, NUM and ARGS."
-  (unless num (setq num 1))
-  (pcase num
-    (1 (apply #'sparkly-stats--make-output-1 beg end values args))
-    (_ (error "%s is not a valid report number" num))))
+(defun sparkly-stats--make-output (beg end htbl &optional num &rest args)
+  "Make output from BEG, END, HTBL, NUM and ARGS.
+For ARGS, see `sparkly-stats-report'."
+  (h-let (apply #'sparkly-stats--make-output-ht beg end htbl args)
+    (pcase (or num sparkly-report-default)
+      (0 (format "%s\n %s\n %-8s%-10s%-11s%s"
+                 .hdr .lbl .mod .med .avg .sum))
+      (1 (format "%s\n %s\n %-8s%-10s%-11s%s\n\n%s\n\n%s"
+                 .hdr .lbl .mod .med .avg .sum .rng .frq))
+      (2 (format "%s\n %s\n %-8s%-10s%-11s%s\n\n%s\n\n%s\n\n%s"
+                 .hdr .lbl .mod .med .avg .sum .rng .frq .wdf))
+      (3 (format "%s\n %s\n %-8s%-10s%-11s%s\n\n%s\n\n%s\n\n%s\n\n%s"
+                 .hdr .lbl .mod .med .avg .sum .rng .frq .wdf .mof))
+      (_ (error "%s is not a valid report number" num)))))
 
-(defun sparkly-stats--make-output-1 (beg end values &rest args)
-  "Make output from BEG, END, and VALUES.
+(defun sparkly-stats--make-output-ht (beg end htbl &rest args)
+  "Output hash table given BEG, END, HTBL, and ARGS.
+This hash table has all values needed for generating reports.
 For ARGS, see `sparkly-stats-report'."
   (-let* ((lbl "mode    median    average    sum")
           (beg (sparkly-stats--date-iso-to-org beg))
           (end (sparkly-stats--date-iso-to-org end))
           (len (sparkly-stats--date-range-length beg end))
           (hdr (sparkly-stats--make-header beg end len))
-          ((&plist :mod :med :avg :sum) (sparkly-stats--make-stats values))
-          ((&plist :rng-args :frq-args) args)
-          (rng (sparkly-stats--make-sparks-of-date-range  values rng-args))
-          (frq (sparkly-stats--make-sparks-of-frequencies values frq-args)))
-    (format "%s\n %s\n %-8s%-10s%-11s%s\n\n%s\n\n%s"
-            hdr   lbl  mod med avg sum  rng frq)))
+          (vls (sparkly-stats--make-values beg end htbl))
+          (wdv (sparkly-stats--make-dowvls beg end htbl))
+          (mov (sparkly-stats--make-monvls beg end htbl))
+          ((&plist :mod :med :avg :sum) (sparkly-stats--make-stats vls))
+          ((&plist :rng-args :frq-args :wdf-args :mof-args) args)
+          (rng (sparkly-stats--make-sparks-of-date-range  vls rng-args))
+          (frq (sparkly-stats--make-sparks-of-frequencies vls frq-args))
+          (wdf (sparkly-stats--make-sparks-of-weekday-frq wdv wdf-args))
+          (mof (sparkly-stats--make-sparks-of-monthly-frq mov mof-args)))
+    (h* :hdr hdr :mod mod :med med :avg avg :sum sum
+        :lbl lbl :rng rng :frq frq :wdf wdf :mof mof)))
 
-(defun sparkly-stats--make-values (beg end htbl)
-  "Return list of VALUES given BEG, END, and HTBL."
-  (let* ((len (sparkly-stats--date-range-length beg end))
-         (full-ht (h-new len))
-         date vals)
-    (dotimes (it len)
-      (setq date (sparkly-stats--date-add-days beg it)
-            vals (string-to-number
-                  (h-get htbl (sparkly-stats--date-iso-to-org date) "0")))
-      (h-put! full-ht date vals))
-    (h-values full-ht)))
+
+;;;;;;; Make header
 
 (defun sparkly-stats--make-header (beg end len)
   "Make header from BEG, END, and LEN."
   (format "%s--%s (%s day%s)"
           beg end len (if (= 1 len) "" "s")))
 
-(defun sparkly-stats--make-stats (values)
-  "Return plist of stats given list of VALUES."
-  (list :sum (-sum values)
-        :min (-min values)
-        :max (-max values)
-        :mod (sparkly-stats--mode    values)
-        :med (sparkly-stats--median  values)
-        :avg (sparkly-stats--average values)))
+
+;;;;;;; Make values
+
+(defun sparkly-stats--make-values (beg end htbl)
+  "Return list of VALUES given BEG, END, and HTBL."
+  (h-values (sparkly-stats--make-fullht beg end htbl)))
+
+(defun sparkly-stats--make-dowvls (beg end htbl)
+  "Return list of weekday VALUES given BEG, END, and HTBL.
+The list has seven items and starts on Monday."
+  (let* ((full (sparkly-stats--make-fullht beg end htbl))
+         (dows '("Mon" "Tue" "Wed" "Thu" "Fri" "Sat" "Sun"))
+         (rslt (h-zip-lists dows (make-list 7 0))))
+    (h--each full
+      (h-count-put! rslt (h* (sparkly-stats--date-iso-to-dow key) value)))
+    (h-values rslt)))
+
+(defun sparkly-stats--make-monvls (beg end htbl)
+  "Return list of months VALUES given BEG, END, and HTBL.
+The list has twelve items and starts on January."
+  (let* ((full (sparkly-stats--make-fullht beg end htbl))
+         (mons (--map (format "%02d" it) (-iota 12 1)))
+         (rslt (h-zip-lists mons (make-list 12 0))))
+    (h--each full
+      (h-count-put! rslt (h* (sparkly-stats--date-iso-to-mon key) value)))
+    (h-values rslt)))
+
+(defun sparkly-stats--make-fullht (beg end htbl)
+  "Return complete hash table given BEG, END, and HTBL.
+Complete means that it uses BEG and END for range, and all days
+in-between have values (which might be zero)."
+  (let* ((len  (sparkly-stats--date-range-length beg end))
+         (full (h-new len))
+         date vals)
+    (dotimes (it len)
+      (setq date (sparkly-stats--date-add-days beg it)
+            vals (string-to-number
+                  (h-get htbl (sparkly-stats--date-iso-to-org date) "0")))
+      (h-put! full date vals))
+    full))
+
+
+;;;;;;; Make sparks
 
 (defun sparkly-stats--make-sparks-of-date-range (values &optional rng-args)
   "Return sparks of date range given list of VALUES.
@@ -322,8 +381,24 @@ Optional FRQ-ARGS is a list of `sparks-vs' arguments."
                       (format "%s%s%s" min spaces max)))))
     (format "%s\n%s" frqspk frqlbl)))
 
+(defun sparkly-stats--make-sparks-of-weekday-frq (values &optional wdf-args)
+  "Return sparks of frequencies of weekdays given list of VALUES.
+Optional WDF-ARGS is a list of `sparks-vs' arguments."
+  (format "%s\n%s" (apply #'sparkly-vs values wdf-args) "MTWTFSS"))
+
+(defun sparkly-stats--make-sparks-of-monthly-frq (values &optional mof-args)
+  "Return sparks of frequencies of months given list of VALUES.
+Optional WDF-ARGS is a list of `sparks-vs' arguments."
+  (format "%s\n%s" (apply #'sparkly-vs values mof-args) "JFMAMJJASOND"))
+
 
 ;;;;;; Statistics
+
+(defun sparkly-stats--make-stats (values)
+  "Return plist of stats given list of VALUES."
+  (list  :sum (-sum values)  :mod (sparkly-stats--mode    values)
+         :min (-min values)  :med (sparkly-stats--median  values)
+         :max (-max values)  :avg (sparkly-stats--average values)))
 
 (defun sparkly-stats--average (list &optional precision)
   "Return the average of LIST of numbers.
@@ -395,8 +470,12 @@ sequence going from BEG to END."
   (format "[%s %s]" date (sparkly-stats--date-iso-to-dow date)))
 
 (defun sparkly-stats--date-iso-to-dow (date)
-  "Convert ISO 8601 DATE to weekday."
+  "Convert ISO 8601 DATE to weekday string (e.g. Mon)."
   (format-time-string "%a" (date-to-time date)))
+
+(defun sparkly-stats--date-iso-to-mon (date)
+  "Convert ISO 8601 DATE to month number string (e.g. 04)."
+  (format-time-string "%m" (date-to-time date)))
 
 
 ;;;;; See README
