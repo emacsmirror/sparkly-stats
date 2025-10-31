@@ -10,7 +10,7 @@
 ;; Homepage: <https://flandrew.srht.site/listful/software.html>
 ;;---------------------------------------------------------------------------
 ;; Package-Version:  0.4-git
-;; Package-Requires: ((emacs "25.1")(sparkly "0.2")(xht "1.0.6")(dash "2.15")(s "1.12"))
+;; Package-Requires: ((emacs "25.1")(sparkly "0.2")(xht "2.0")(dash "2.15")(s "1.12"))
 ;;---------------------------------------------------------------------------
 
 ;; SPDX-License-Identifier: GPL-3.0-or-later
