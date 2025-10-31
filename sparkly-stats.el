@@ -100,8 +100,71 @@
 (defcustom sparkly-stats-report-default 2
   "Default report number to use.
 When no `:num' is passed to `sparkly-stats-report', use this."
-  :package-version '(sparkly-stats "0.3.0")
-  :type '(choice (const 0) (const 1) (const 2) (const 3)))
+  :package-version '(sparkly-stats "0.4.0")
+  :type '(choice (const 0) (const 1) (const 2) (const 3)
+                 (const 4) (const 5) (const 6)))
+
+(defcustom sparkly-stats-report-alist-user
+  '((199 . (format "%s\n %s\n %-8s%-10s%-11s%s\n\nDOW:\n%s"
+                   hdr lbl mod med avg sum wdf)))
+  "User-defined reports.
+
+Preset reports are listed under `sparkly-stats-report-alist-preset'.
+If none of these are exactly to your liking, create yours here.
+
+This format example (199) shows sparks for only weekday frequencies.
+
+The keys must be natural numbers greater than or equal to 100.
+
+The values are forms that may use any of these variables:
+
+  hdr = header       mod = mode     avg = average
+  lbl = label        med = median   sum = sum
+
+plus variables for sparks of:
+
+  rng = data range   wdf = weekday frequency   mof = month frequency
+  frq = frequency    wkf = ISO week frequency  mdf = day of month frequency"
+  :package-version '(sparkly-stats "0.4.0")
+  :type '(alist :key-type (restricted-sexp :tag "Number" :match-alternatives
+                                           ((lambda (n) (and (natnump n)
+                                                             (>= n 100)))))
+                :value-type (sexp :tag "Form")))
+
+
+;;;; Other variables
+
+(defvar sparkly-stats-report-alist-preset
+  (let ((ten "          ") (five "     ")
+        (f1 "%s\n %s\n %-8s%-10s%-11s%s")
+        (f2 "\n\n%s"))
+    `((0 . (format ,f1
+                   hdr lbl mod med avg sum))
+      (1 . (format ,(concat f1 f2 f2)
+                   hdr lbl mod med avg sum rng frq))
+      (2 . (format ,(concat f1 f2 f2 f2)
+                   hdr lbl mod med avg sum rng frq wdf))
+      (3 . (format ,(concat f1 f2 f2 f2 f2)
+                   hdr lbl mod med avg sum rng frq wdf mof))
+      (4 . (format ,(concat f1 f2 f2 f2 f2 f2)
+                   hdr lbl mod med avg sum rng frq wdf mof mdf))
+      (5 . (format ,(concat f1 f2 f2 f2 f2 f2 f2)
+                   hdr lbl mod med avg sum rng frq wdf mof mdf wkf))
+      (6 . (format ,(concat f1 f2 f2 f2)
+                   hdr lbl mod med avg sum rng frq
+                   (--> (sparkly-stats-string-paste ,ten mof mdf)
+                        (format "%s\n\n%s" it wkf)
+                        (sparkly-stats-string-paste ,five it wdf))))))
+  "Preset reports.
+- Report 0: header and basic stats
+- Report 1: report 0 plus date range sparks and frequency sparks
+- Report 2: report 1 plus weekday frequency sparks
+- Report 3: report 2 plus month frequency sparks
+- Report 4: report 3 plus day of month frequency sparks
+- Report 5: report 4 plus ISO week frequency sparks
+- Report 6: report 5 but arranging frequencies side by side")
+
+(defvar sparkly-stats--date-iso-rx "^[0-9]\\{4\\}-[0-9]\\{2\\}-[0-9]\\{2\\}$")
 
 
 ;;;; Functions
