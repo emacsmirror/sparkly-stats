@@ -519,20 +519,29 @@ If a float, round it to no more decimal digits than PRECISION."
 ;;;;;; Date operations
 
 (defun sparkly-stats--date-range-length (beg end)
-  "How many days are there from date BEG to END?
+  "How many days are there from ISO dates BEG to END?
 Notice that it's 1+ the difference: the number of elements in the
 sequence going from BEG to END."
-  (--> (list beg end)
-       (-map  #'date-to-time  it)
-       (apply #'time-subtract it)
-       (/ (abs it) 86400)  ; (* 24 60 60)
-       1+))
+  (1+ (abs (days-between beg end))))
 
 (defun sparkly-stats--date-add-days (beg days)
-  "Add DAYS to date BEG."
-  (->> beg  date-to-time
-       (time-add (* 86400 days))
-       (format-time-string "%F")))
+  "Add DAYS to ISO date BEG."
+  (format-time-string
+   "%F" (-> beg  date-to-day  (+ days)  (- (time-to-days 0))  days-to-time)))
+
+(defun sparkly-stats--date-as-org (date)
+  "Return date in org timestamp format."
+  (cond ((string-match-p org-ts-regexp-both date) date)
+        ((string-match-p sparkly-stats--date-iso-rx date)
+         (sparkly-stats--date-iso-to-org date))
+        (:otherwise (error "Invalid date format: %s" date))))
+
+(defun sparkly-stats--date-as-iso (date)
+  "Return date in ISO 8601 format."
+  (cond ((string-match-p sparkly-stats--date-iso-rx date) date)
+        ((string-match-p org-ts-regexp-both date)
+         (sparkly-stats--date-org-to-iso date))
+        (:otherwise (error "Invalid date format: %s" date))))
 
 (defun sparkly-stats--date-org-to-iso (date)
   "Convert org timestamp DATE to ISO 8601."
@@ -540,15 +549,11 @@ sequence going from BEG to END."
 
 (defun sparkly-stats--date-iso-to-org (date)
   "Convert ISO 8601 DATE to org timestamp format."
-  (format "[%s %s]" date (sparkly-stats--date-iso-to-dow date)))
+  (format "[%s %s]" date (sparkly-stats--date-fmt "%a" date)))
 
-(defun sparkly-stats--date-iso-to-dow (date)
-  "Convert ISO 8601 DATE to weekday string (e.g. Mon)."
-  (format-time-string "%a" (date-to-time date)))
-
-(defun sparkly-stats--date-iso-to-mon (date)
-  "Convert ISO 8601 DATE to month number string (e.g. 04)."
-  (format-time-string "%m" (date-to-time date)))
+(defun sparkly-stats--date-fmt (fmt date)
+  "Convert ISO 8601 DATE to another format"
+  (format-time-string fmt (date-to-time date)))
 
 
 ;;;;;; String operations
