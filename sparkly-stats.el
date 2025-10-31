@@ -5,11 +5,11 @@
 ;;---------------------------------------------------------------------------
 ;; Author:   flandrew
 ;; Created:  2023-11-12
-;; Updated:  2025-10-23
+;; Updated:  2025-10-31
 ;; Keywords: extensions
 ;; Homepage: <https://flandrew.srht.site/listful/software.html>
 ;;---------------------------------------------------------------------------
-;; Package-Version:  0.3.0
+;; Package-Version:  0.4-git
 ;; Package-Requires: ((emacs "25.1")(sparkly "0.2")(xht "1.0.6")(dash "2.15")(s "1.12"))
 ;;---------------------------------------------------------------------------
 
@@ -476,6 +476,37 @@ sequence going from BEG to END."
 (defun sparkly-stats--date-iso-to-mon (date)
   "Convert ISO 8601 DATE to month number string (e.g. 04)."
   (format-time-string "%m" (date-to-time date)))
+
+
+;;;;;; String operations
+
+(defun sparkly-stats-string-paste (sep &rest strings)
+  "Paste STRINGS side-by-side separated by string SEP.
+Unlike the UNIX paste command, the strings are aligned by their
+respective last (rather than first) lines."
+  (--reduce-r (sparkly-stats--string-paste-2 sep it acc) strings))
+
+(defun sparkly-stats--string-paste-2 (sep s1 s2)
+  "Helper for `sparkly-stats-string-paste', which see."
+  (let* ((ls1 (s-lines s1))
+         (ls2 (s-lines s2))
+         (ln1 (length ls1))
+         (ln2 (length ls2))
+         (dlt (- ln1 ln2))
+         (ls1 `(,@(make-list (if (> dlt 0) 0 (- dlt)) "") ,@ls1))
+         (ls2 `(,@(make-list (if (> dlt 0) dlt 0)     "") ,@ls2))
+         (len (-map #'length ls1))
+         (mxw (-max len))
+         st1 st2 spc)
+    (s-chomp
+     (with-output-to-string
+       (dotimes (i (max ln1 ln2))
+         (setq st1 (nth i ls1)
+               st2 (nth i ls2)
+               spc (if (< i dlt) "" (concat
+                                     (make-vector (- mxw (nth i len)) ?\s)
+                                     sep)))
+         (princ (format "%s%s%s\n" st1 spc st2)))))))
 
 
 ;;;;; See README
