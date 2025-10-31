@@ -252,12 +252,14 @@ their vertical size:
 
 \(fn &optional KEY-1 VALUE-1 KEY-2 VALUE-2 ...)"
   (interactive)
-  (-let* (((&plist :tbl :num :rng-args :frq-args :wdf-args :mof-args) args)
+  (-let* (((&plist :tbl :num :rng-args :frq-args)           args)
+          ((&plist :wdf-args :mdf-args :wkf-args :mof-args) args)
           ((&plist :beg :end :htbl) (apply #'sparkly-stats--parse-input args))
           (output (--> (sparkly-stats--make-output
                         beg end htbl num
                         :rng-args rng-args :frq-args frq-args
-                        :wdf-args wdf-args :mof-args mof-args)
+                        :wdf-args wdf-args :mdf-args mdf-args
+                        :wkf-args wkf-args :mof-args mof-args)
                        ;; If no ORGTBL, we're at point.
                        ;; So we add leading colons "by hand".
                        (if tbl it (s-replace "\n" "\n: " (format "\n%s" it)))
@@ -275,141 +277,144 @@ their vertical size:
   "Try to parse input. Return (BEG END HTBL).
 For ARGS, see `sparkly-stats-report'."
   (-let [(&plist :tbl :beg :end) args]
-    (let* ((htbl  (sparkly-stats--orgtbl-try-read-make-1d tbl))
-           (dates (->> htbl  h-keys  (-sort #'string<)))
+    (let* ((htbl  (sparkly-stats--input-as-1d-htbl tbl))
+           (dates (->> htbl h-keys (-sort #'string<)))
            (beg   (pcase beg
-                    ('nil   (-> dates        car
-                                sparkly-stats--date-org-to-iso))
-                    (_      (sparkly-stats--iso-date-str-or-error beg))))
+                    ('nil   (-> dates      car sparkly-stats--date-as-iso))
+                    (_      (-> beg            sparkly-stats--date-as-iso))))
            (end   (pcase end
                     ('today (format-time-string "%F"))
-                    ('nil   (-> dates  last  car
-                                sparkly-stats--date-org-to-iso))
-                    (_      (sparkly-stats--iso-date-str-or-error end)))))
+                    ('nil   (-> dates last car sparkly-stats--date-as-iso))
+                    (_      (-> end            sparkly-stats--date-as-iso)))))
       (list :beg beg :end end :htbl htbl))))
 
-(defun sparkly-stats--iso-date-str-or-error (date)
-  "If DATE is a string in YYYY-MM-DD format, return it; else error."
-  (let ((date-re "^[0-9]\\{4\\}-[0-9]\\{2\\}-[0-9]\\{2\\}$")
-        (err-msg "%s is not a string in YYYY-MM-DD format"))
-    (if (string-match-p date-re date) date (error err-msg date))))
-
-(defun sparkly-stats--orgtbl-try-read-make-1d (&optional orgtbl)
-  "Try to read orgtbl-like object ORGTBL, make it 1D.
-
-The input may originally be:
-1) An orgtbl with 2 cols, header, therefore 2D: convert, make it 1D.
-2) An orgtbl with 2 cols, no header, therefore 1D: just convert.
-3) A list of lists with no header: add header, convert, make it 1D.
-
-This last case will happen if you use `org-sbe' to refer to a named
-table in the org file, as `org-sbe' converts the table to a
-list of lists and strips any headers."
-  (let ((otbl (or orgtbl (sparkly-stats--orgtbl-get-string))))
-    (pcase (h-type otbl)
-      ;; Will happen when using orgtbl string, or at point.
-      (:orgtbl (--> otbl  h<-orgtbl
-                    (pcase (h-dim it)
-                      (1 it)
-                      (2 (h-2d->1d it))
-                      (_ (error "Wrong orgtbl dimension")))))
+(defun sparkly-stats--input-as-1d-htbl (&optional obj)
+  "Try to read key–value object OBJ; return it as 1D hash table.
+Org tables can be detected at point, passed as string, or through
+`org-sbe'. Other key–value objects may also be passed. For example:
+alists, plists, and hash tables."
+  (let ((input (or obj (sparkly-stats--orgtbl-get-string))))
+    (pcase (h-type input)
       ;; Will happen when using org-sbe.
-      (:lines  (let ((rotbl (cons '(k v) (h-read-list otbl))))
-                 (if (eq (h-type rotbl) :lol)
-                     (->> rotbl  h<-lol  h-2d->1d
-                          (h--hmap key (number-to-string value)))
-                   (error "Can't read it as list of lists"))))
-      (_ (error "Neither orgtbl nor list of lists")))))
+      ;; Depending on the presence of hlines, headers may be stripped,
+      ;; so we make sure one is there for conversion to 1D.
+      (:lines (-as-> (->> input h-read-list (remq 'hline) (cons '(k v))) lol
+                     (if (eq (h-type lol) :lol)
+                         (-> lol  h<-lol  h-2d->1d
+                             sparkly-stats--remap-1d-htbl)
+                       (error "Could not read it as list of lists"))))
+      ;; Will happen when using orgtbl string, or with orgtbl at point.
+      ;; Also when input is passed as some other key–value object.
+      (_      (-as-> (h<-it input) htbl
+                     (pcase (h-dim htbl)
+                       (1 htbl)
+                       (2 (h-2d->1d htbl))
+                       (_ (error "Could not parse input")))
+                     (sparkly-stats--remap-1d-htbl htbl))))))
+
+(defun sparkly-stats--remap-1d-htbl (htbl)
+  "Ensure HTBL only has valid keys and values.
+Keys will be org timestamps (ISO 8601 will be converted).
+Values will be numbers."
+  (unless (h-1d? htbl)
+    (error "%s is not 1D" htbl))
+  (h--hmap (cond ((string-match-p org-ts-regexp-both key)
+                  ;; Canonicalize timestamp
+                  (-> (sparkly-stats--date-org-to-iso key)
+                      (sparkly-stats--date-iso-to-org)))
+                 ((string-match-p sparkly-stats--date-iso-rx key)
+                  (sparkly-stats--date-iso-to-org key)))
+           (h-as-number value)
+           htbl))
 
 (defun sparkly-stats--orgtbl-get-boundaries ()
   "Cons cell with boundaries of org table at point."
-  (autoload #'org-at-table-p  "org")
-  (autoload #'org-table-begin "org-table")
-  (autoload #'org-table-end   "org-table")
+  (require 'org-table)
   (unless (org-at-table-p)
     (error "No org table at point"))
   (cons (org-table-begin) (org-table-end)))
 
 (defun sparkly-stats--orgtbl-get-string ()
   "String of org table at point."
-  (autoload #'org-table-begin "org-table")
-  (autoload #'org-table-end   "org-table")
+  (require 'org-table)
   (buffer-substring-no-properties (org-table-begin) (org-table-end)))
 
 
-;;;;;; Make parts of output
-;;;;;;; Make output
+;;;;;; Make output
 
 (defun sparkly-stats--make-output (beg end htbl &optional num &rest args)
   "Make output from BEG, END, HTBL, NUM and ARGS.
 For ARGS, see `sparkly-stats-report'."
-  (h-let (apply #'sparkly-stats--make-output-ht beg end htbl args)
-    (pcase (or num sparkly-report-default)
-      (0 (format "%s\n %s\n %-8s%-10s%-11s%s"
-                 .hdr .lbl .mod .med .avg .sum))
-      (1 (format "%s\n %s\n %-8s%-10s%-11s%s\n\n%s\n\n%s"
-                 .hdr .lbl .mod .med .avg .sum .rng .frq))
-      (2 (format "%s\n %s\n %-8s%-10s%-11s%s\n\n%s\n\n%s\n\n%s"
-                 .hdr .lbl .mod .med .avg .sum .rng .frq .wdf))
-      (3 (format "%s\n %s\n %-8s%-10s%-11s%s\n\n%s\n\n%s\n\n%s\n\n%s"
-                 .hdr .lbl .mod .med .avg .sum .rng .frq .wdf .mof))
-      (_ (error "%s is not a valid report number" num)))))
+  (unless num (setq num sparkly-stats-report-default))
+  (let* ((ops `(,@sparkly-stats-report-alist-preset
+                ,@sparkly-stats-report-alist-user))
+         (sexp (alist-get num ops)))
+    (unless sexp (error "Report #%s was not found" num))
+    (-let [(&hash :hdr :lbl :mod :med :avg :sum :rng :frq :wdf :mdf :wkf :mof)
+           (apply #'sparkly-stats--make-output-ht beg end htbl args)]
+      (funcall `(lambda  (hdr lbl mod med avg sum rng frq wdf mdf wkf mof)
+                  (ignore hdr lbl mod med avg sum rng frq wdf mdf wkf mof)
+                  ,sexp)  hdr lbl mod med avg sum rng frq wdf mdf wkf mof))))
 
 (defun sparkly-stats--make-output-ht (beg end htbl &rest args)
   "Output hash table given BEG, END, HTBL, and ARGS.
 This hash table has all values needed for generating reports.
 For ARGS, see `sparkly-stats-report'."
   (-let* ((lbl "mode    median    average    sum")
-          (beg (sparkly-stats--date-iso-to-org beg))
-          (end (sparkly-stats--date-iso-to-org end))
+          (beg (sparkly-stats--date-as-org beg))
+          (end (sparkly-stats--date-as-org end))
           (len (sparkly-stats--date-range-length beg end))
           (hdr (sparkly-stats--make-header beg end len))
-          (vls (sparkly-stats--make-values beg end htbl))
-          (wdv (sparkly-stats--make-dowvls beg end htbl))
-          (mov (sparkly-stats--make-monvls beg end htbl))
-          ((&plist :mod :med :avg :sum) (sparkly-stats--make-stats vls))
-          ((&plist :rng-args :frq-args :wdf-args :mof-args) args)
-          (rng (sparkly-stats--make-sparks-of-date-range  vls rng-args))
-          (frq (sparkly-stats--make-sparks-of-frequencies vls frq-args))
-          (wdf (sparkly-stats--make-sparks-of-weekday-frq wdv wdf-args))
-          (mof (sparkly-stats--make-sparks-of-monthly-frq mov mof-args)))
-    (h* :hdr hdr :mod mod :med med :avg avg :sum sum
-        :lbl lbl :rng rng :frq frq :wdf wdf :mof mof)))
+          (rnv (sparkly-stats--make-values 'rn beg end htbl))
+          (wdv (sparkly-stats--make-values 'wd beg end htbl))
+          (mdv (sparkly-stats--make-values 'md beg end htbl))
+          (wkv (sparkly-stats--make-values 'wk beg end htbl))
+          (mov (sparkly-stats--make-values 'mo beg end htbl))
+          (stt (sparkly-stats--make-stats rnv))
+          ((&plist :mod :med :avg :sum) stt)
+          ((&plist :rng-args :wdf-args :wkf-args) args)
+          ((&plist :frq-args :mdf-args :mof-args) args)
+          (rng (sparkly-stats--make-sparks 'rn rnv rng-args))
+          (frq (sparkly-stats--make-sparks 'fr rnv frq-args))
+          (wdf (sparkly-stats--make-sparks 'wd wdv wdf-args))
+          (mdf (sparkly-stats--make-sparks 'md mdv mdf-args))
+          (wkf (sparkly-stats--make-sparks 'wk wkv wkf-args))
+          (mof (sparkly-stats--make-sparks 'mo mov mof-args)))
+    (h* :hdr hdr :lbl lbl :mod mod :med med :avg avg :sum sum
+        :rng rng :frq frq :wdf wdf :mdf mdf :wkf wkf :mof mof)))
 
 
+;;;;;; Make parts of output
 ;;;;;;; Make header
 
 (defun sparkly-stats--make-header (beg end len)
   "Make header from BEG, END, and LEN."
-  (format "%s--%s (%s day%s)"
-          beg end len (if (= 1 len) "" "s")))
+  (if (> len 1)
+      (format "%s--%s (%s days)" beg end len)
+    (format "%s (1 day)" beg)))
 
 
 ;;;;;;; Make values
 
-(defun sparkly-stats--make-values (beg end htbl)
-  "Return list of VALUES given BEG, END, and HTBL."
-  (h-values (sparkly-stats--make-fullht beg end htbl)))
+(defun sparkly-stats--make-values (type beg end htbl)
+  "Return list of VALUES given TYPE, BEG, END, and HTBL."
+  (let ((full (sparkly-stats--make-fullht beg end htbl)))
+    (if (eq type 'rn)
+        (h-values full)
+      (-let* (((fmt lbl)
+               (pcase type
+                 ('wd `("%a" ("Mon" "Tue" "Wed" "Thu" "Fri" "Sat" "Sun")))
+                 ('md `("%d" ,(sparkly-stats--make-numstr-list 31)))
+                 ('wk `("%V" ,(sparkly-stats--make-numstr-list 53)))
+                 ('mo `("%m" ,(sparkly-stats--make-numstr-list 12)))))
+              (rslt (h-zip-lists lbl (make-list (length lbl) 0))))
+        (h--each full
+          (h-count-put! rslt (h* (sparkly-stats--date-fmt fmt key) value)))
+        (h-values rslt)))))
 
-(defun sparkly-stats--make-dowvls (beg end htbl)
-  "Return list of weekday VALUES given BEG, END, and HTBL.
-The list has seven items and starts on Monday."
-  (let* ((full (sparkly-stats--make-fullht beg end htbl))
-         (dows '("Mon" "Tue" "Wed" "Thu" "Fri" "Sat" "Sun"))
-         (rslt (h-zip-lists dows (make-list 7 0))))
-    (h--each full
-      (h-count-put! rslt (h* (sparkly-stats--date-iso-to-dow key) value)))
-    (h-values rslt)))
-
-(defun sparkly-stats--make-monvls (beg end htbl)
-  "Return list of months VALUES given BEG, END, and HTBL.
-The list has twelve items and starts on January."
-  (let* ((full (sparkly-stats--make-fullht beg end htbl))
-         (mons (--map (format "%02d" it) (-iota 12 1)))
-         (rslt (h-zip-lists mons (make-list 12 0))))
-    (h--each full
-      (h-count-put! rslt (h* (sparkly-stats--date-iso-to-mon key) value)))
-    (h-values rslt)))
+(defun sparkly-stats--make-numstr-list (n)
+  "Make list of number strings from 1 to N."
+  (--map (format "%02d" it) (number-sequence 1 n)))
 
 (defun sparkly-stats--make-fullht (beg end htbl)
   "Return complete hash table given BEG, END, and HTBL.
@@ -420,53 +425,60 @@ in-between have values (which might be zero)."
          date vals)
     (dotimes (it len)
       (setq date (sparkly-stats--date-add-days beg it)
-            vals (string-to-number
-                  (h-get htbl (sparkly-stats--date-iso-to-org date) "0")))
+            vals (h-as-number
+                  (h-get htbl (sparkly-stats--date-as-org date) "0")))
       (h-put! full date vals))
     full))
 
 
+;;;;;;; Make labels
+
+(defun sparkly-stats--make-labels (type values args)
+  "Make sparks labels given TYPE and a list of VALUES.
+ARGS is a list of `sparks-vs' arguments."
+  (pcase type
+    ;; Date range
+    ('rn (let ((len (length values))
+               (wrp (plist-get args :wrp)))
+           (cond ((and wrp (< wrp len)) "")
+                 ((= len 1) "beg")
+                 (:otherwise
+                  (let* ((rep (- len (if (<= len 7) 2 6)))
+                         (spc (s-repeat rep " "))
+                         (lbl (if (<= len 7) "b e" "beg end")))
+                    (s-replace " " spc lbl))))))
+    ;; Frequency
+    ('fr (let* ((min (-min values))
+                (max (-max values)))
+           (if (= min max)
+               (format "%s" min)
+             (let* ((digmin (sparkly-stats--num-digits min))
+                    (digmax (sparkly-stats--num-digits max))
+                    (repeat (- max min -1 digmin digmax))
+                    (spaces (s-repeat repeat " ")))
+               (format "%s%s%s" min spaces max)))))
+    ;; Other frequencies
+    ('wd "MTWTFSS")
+    ('md (format "%s%s%s" "d01" (s-repeat 25 " ") "d31"))
+    ('wk (format "%s%s%s" "W01" (s-repeat 47 " ") "W53"))
+    ('mo "JFMAMJJASOND")))
+
+
 ;;;;;;; Make sparks
 
-(defun sparkly-stats--make-sparks-of-date-range (values &optional rng-args)
-  "Return sparks of date range given list of VALUES.
-Optional RNG-ARGS is a list of `sparks-vs' arguments."
-  (let* ((len    (length values))
-         (rngspk (apply #'sparkly-vs values rng-args))
-         (rnglbl (if (= len 1)
-                     "beg"
-                   (let* ((repeat (- len (if (<= len 7) 2 6)))
-                          (spaces (s-repeat repeat " "))
-                          (labels (if (<= len 7) "b e" "beg end")))
-                     (s-replace " " spaces labels)))))
-    (format "%s\n%s" rngspk rnglbl)))
+(defun sparkly-stats--make-sparks (type values args)
+  "Make labeled sparks given TYPE and a list of VALUES.
+ARGS is a list of `sparks-vs' arguments."
+  (let* ((vls (if (eq type 'fr) (sparkly-stats--rng->frq values) values))
+         (spk (apply #'sparkly-vs vls args))
+         (lbl (sparkly-stats--make-labels type values args)))
+    (format "%s\n%s" spk lbl)))
 
-(defun sparkly-stats--make-sparks-of-frequencies (values &optional frq-args)
-  "Return sparks of frequencies given list of VALUES.
-Optional FRQ-ARGS is a list of `sparks-vs' arguments."
-  (-let* (((&plist :min :max) (sparkly-stats--make-stats values))
-          (cnt-ht (h-count<-list values))
-          (counts (number-sequence min max))
-          (frqnce (--map (h-get cnt-ht it 0) counts))
-          (frqspk (apply #'sparkly-vs frqnce frq-args))
-          (frqlbl (if (= min max)
-                      (format "%s" min)
-                    (let* ((digmin (sparkly-stats--num-digits min))
-                           (digmax (sparkly-stats--num-digits max))
-                           (repeat (- max min -1 digmin digmax))
-                           (spaces (s-repeat repeat " ")))
-                      (format "%s%s%s" min spaces max)))))
-    (format "%s\n%s" frqspk frqlbl)))
-
-(defun sparkly-stats--make-sparks-of-weekday-frq (values &optional wdf-args)
-  "Return sparks of frequencies of weekdays given list of VALUES.
-Optional WDF-ARGS is a list of `sparks-vs' arguments."
-  (format "%s\n%s" (apply #'sparkly-vs values wdf-args) "MTWTFSS"))
-
-(defun sparkly-stats--make-sparks-of-monthly-frq (values &optional mof-args)
-  "Return sparks of frequencies of months given list of VALUES.
-Optional WDF-ARGS is a list of `sparks-vs' arguments."
-  (format "%s\n%s" (apply #'sparkly-vs values mof-args) "JFMAMJJASOND"))
+(defun sparkly-stats--rng->frq (values)
+  "From date range VALUES to frequency values."
+  (let ((cnt-ht (h-count<-list values))
+        (counts (number-sequence (-min values) (-max values))))
+    (--map (h-get cnt-ht it 0) counts)))
 
 
 ;;;;;; Statistics
