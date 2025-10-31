@@ -97,7 +97,7 @@
   :link  `(file-link :tag "README.org" ,sparkly-stats--readme-org)
   :link  `(url-link  :tag "Homepage"   ,sparkly-stats--homepage))
 
-(defcustom sparkly-report-default 2
+(defcustom sparkly-stats-report-default 2
   "Default report number to use.
 When no `:num' is passed to `sparkly-stats-report', use this."
   :package-version '(sparkly-stats "0.3.0")
