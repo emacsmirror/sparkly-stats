@@ -83,14 +83,73 @@ See my page [[https://flandrew.srht.site/listful/software.html][Software]] for i
 :PROPERTIES:
 :custom_id:          news
 :END:
-** 0.3.0
+** =0.4.0= (unreleased — not yet tagged)
+:PROPERTIES:
+:custom_id:          news-0.4.0
+:END:
+*** Sparkly Stats News
+This release brings several new features and fixes, such as:
+- three new reports
+- user-customizable reports
+- new function: place sparks side by side
+- more flexibility in accepted input format
+  - when using org-sbe, hlines in the table no longer matter
+  - plain ISO 8601 date is now also accepted
+  - other org timestamp formats are now accepted
+  - key–value formats other than org table are now accepted
+- and a few bug fixes
+
+If you have [[./sw-emacs-democratize.org][Democratize]], run =M-x democratize-library= to update the available examples.
+*** New features
+**** New reports
+***** Report #4
+Same as Report #3, plus day of month frequency sparks.
+***** Report #5
+Same as Report #4, plus ISO week frequency sparks.
+***** Report #6
+Same as Report #5, but arranging some frequency sparks side by side.
+**** New customizable variables
+***** =sparkly-stats-report-alist-user=
+You can now pass an arbitrary lambda to build reports just as you wish.
+
+So you can now add titles and comments, invert the order of sparks, change spacing — as you wish.
+
+This variable comes with an example.
+**** New functions
+***** [[#sparkly-stats-string-paste][sparkly-stats-string-paste]]
+Allows you to display sparks side by side, which you can them use to build customizable reports.
+*** Enhancements
+**** More flexible input formats
+***** Other key–value structures are accepted as input as well
+Instead of an org table, you can directly pass a list of lists, TSV, CSV, hash table, alist, or plist, for example.
+***** Table keys can now be regular ISO 8601 dates
+Up to here, they had to be Org timestamps.
+***** Table keys can be different Org timestamp formats
+Up to here, they had to be date-only and inactive.
+Now they can be active and/or include the time.
+***** org-sbe now works when table has zero or multiple hlines
+Up to here, data tables should have exactly one hline, just after its header, or =org-sbe= wouldn't be able to properly process it.
+Now hlines should no longer matter.
+**** One-day reports now show only that date, instead of a range
+*** Fixes
+**** Adjusted minimum xht version in =Package-Requires=
+Needed to be at least =2.0= for =h-type= to return =:lines=.
+**** Count of days in range has been fixed
+An off-by-one error in the count of days in a range was happening when there was change in daylight saving times inside a date range.
+
+Fixed after using a simpler and better function.
+**** Renamed customizable variables
+The customizable variable =sparkly-report-default= was not properly named: it has now been renamed to =sparkly-stats-report-default=.
+
+Since this mistake was caught before publicly pushing version =0.3.0=, marking the previous variable as obsolete seems pointless: just skip directly to this newer version.
+** =0.3.0=
 :PROPERTIES:
 :custom_id:          news-0.3.0
 :END:
 *** Sparkly Stats News
 This release brings sparks for weekday frequencies, sparks for month frequencies, and three new report options.
 
-The default report number, if =:num= is not passed, is now =2=. If you prefer the original, simply customize =sparkly-report-default= to =1=.
+If you have [[./sw-emacs-democratize.org][Democratize]], run =M-x democratize-library= to update the available examples.
 *** New features
 **** New reports
 ***** Report #0
@@ -101,8 +160,11 @@ Same as Report #1, plus weekday frequency sparks.
 Same as Report #2, plus month frequency sparks.
 **** New customizable variables
 ***** =sparkly-report-default=
-It defaults to =2=.
-** 0.2.0
+The default report number, if =:num= is not passed, is now =2=. If you prefer the original, simply change it to =1=.
+
+Note that this variable was not properly named, as it doesn't use =sparkly-stats= as prefix.
+This has been fixed in version =0.4.0=, to which you're advised to skip.
+** =0.2.0=
 :PROPERTIES:
 :custom_id:          news-0.2.0
 :END:
@@ -111,33 +173,33 @@ You can now pick date ranges for your report.
 *** New features
 **** You can now restrict the beginning of the date range with :beg "YYYY-MM-DD"
 **** You can now restrict the end of the date range with :end "YYYY-MM-DD"
-** 0.1.4
+** =0.1.4=
 :PROPERTIES:
 :custom_id:          news-0.1.4
 :END:
 *** Fixes
 **** Fixed unnecessarily tight spacing in sparkly-stats-report
 Added one empty line before and one empty line after the first block of sparks (date range).
-** 0.1.3 (untagged)
+** =0.1.3= (untagged)
 :PROPERTIES:
 :custom_id:          news-0.1.3
 :END:
 *** Fixes
 **** Previously implicit package dependencies are now explicit
-** 0.1.2 (untagged)
+** =0.1.2= (untagged)
 :PROPERTIES:
 :custom_id:          news-0.1.2
 :END:
 *** Fixes
 **** Fixed detection of singular/plural of number of elapsed days
-** 0.1.1
+** =0.1.1=
 :PROPERTIES:
 :custom_id:          news-0.1.1
 :END:
 *** Fixes
 **** A needed require to xht was missing, and has been fixed
 **** Docstring fixes
-** 0.1.0
+** =0.1.0=
 :PROPERTIES:
 :custom_id:          news-0.1.1
 :END:
