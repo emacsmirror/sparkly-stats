@@ -177,8 +177,11 @@ plus variables for sparks of:
 Optional key–value pairs ARGS may be passed.
 
 The following KEYS are available:
-`:tbl', `:beg', `:end', `:num',
-`:frq-args', `:rng-args', `:wdf-args', `:mof-args'
+`:tbl', `:num',
+`:beg', `:end',
+`:frq-args', `:rng-args',
+`:wdf-args', `:mdf-args',
+`:wkf-args', `:mof-args'
 
 If the value of `:tbl' is nil, look for an org table at point and
 insert the output after it (useful mostly for interactive use).
@@ -228,23 +231,24 @@ If the value of `:end' is:
 If a date is passed for `:beg' and/or `:end', it must be a string in
 YYYY-MM-DD format (e.g. \"2042-04-29\").
 
-The KEY `:num' is the report number. If nil, use the value of
-customizable variable `sparkly-report-default', which defaults to 2.
-- Report 0: header and basic stats
-- Report 1: Report 0 plus date range sparks, frequency sparks.
-- Report 2: Report 1 plus weekday frequency sparks.
-- Report 3: Report 2 plus month frequency sparks.
+The KEY `:num' is the report number. It specifies what to show. If nil,
+use the value of customizable variable `sparkly-stats-report-default',
+which defaults to 2. Otherwise look that number up in the variables
+`sparkly-stats-report-alist-preset', `sparkly-stats-report-alist-user'.
 
-Finally, `:rng-args', `:frq-args', `:wdf-args', and `:mof-args' are all
-`sparkly-vs' arguments, each of which a list, which could be passed to
-each of the spark blocks of the output to control their vertical size:
+And `:rng-args', `:frq-args', `:wdf-args', `:mdf-args', `:wkf-args', and
+`:mof-args' are all `sparkly-vs' arguments, each of which a list, which
+could be passed to each of the spark blocks of the output to control
+their vertical size:
 
-| Key         | Sparks for...     |
-|-------------+-------------------|
-| `:rng-args' | date range        |
-| `:frq-args' | frequency         |
-| `:wdf-args' | weekday frequency |
-| `:mof-args' | month frequency   |
+| Key         | Sparks for...          |
+|-------------+------------------------|
+| `:rng-args' | date range             |
+| `:frq-args' | frequency              |
+| `:wdf-args' | day of week frequency  |
+| `:mdf-args' | day of month frequency |
+| `:wkf-args' | ISO week frequency     |
+| `:mof-args' | month frequency        |
 
 \(fn &optional KEY-1 VALUE-1 KEY-2 VALUE-2 ...)"
   (interactive)
