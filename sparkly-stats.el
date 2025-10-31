@@ -57,7 +57,17 @@
 (require 'dash)
 (require 'sparkly)   ; <--also by the author of this package
 (require 'lisp-mnt)  ; ‘lm-summary’, ‘lm-homepage’, ‘lm-version’, ‘lm-header’
-(require 'time-date) ; ‘date-to-time’
+(require 'time-date) ; ‘date-to-time’, ‘time-to-days’, ‘days-between’
+
+
+;;;; Symbols from other packages
+
+;; Silence "not known to be defined" compiler warnings
+(declare-function org-at-table-p  "ext:org-table" (&optional table-type))
+(declare-function org-table-begin "ext:org-table" (&optional table-type))
+(declare-function org-table-end   "ext:org-table" (&optional table-type))
+
+(defvar org-ts-regexp-both)
 
 
 ;;;; Package metadata
