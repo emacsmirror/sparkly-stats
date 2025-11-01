@@ -344,7 +344,8 @@ alists, plists, and hash tables."
 (defun sparkly-stats--remap-1d-htbl (htbl)
   "Ensure HTBL only has valid keys and values.
 Keys will be org timestamps (ISO 8601 will be converted).
-Values will be numbers."
+Values will be numbers: numbers remain as is, strings representing
+numbers are converted, anything else is coerced to 0."
   (unless (h-1d? htbl)
     (error "%s is not 1D" htbl))
   (h--hmap (cond ((string-match-p org-ts-regexp-both key)
@@ -353,8 +354,12 @@ Values will be numbers."
                       (sparkly-stats--date-iso-to-org)))
                  ((string-match-p sparkly-stats--date-iso-rx key)
                   (sparkly-stats--date-iso-to-org key)))
-           (h-as-number value)
+           (sparkly-stats--as-number-safe value)
            htbl))
+
+(defun sparkly-stats--as-number-safe (&optional obj)
+  "Convert OBJ to number, coercing to 0 when not possible."
+  (condition-case nil (h-as-number obj) (error 0)))
 
 (defun sparkly-stats--orgtbl-get-boundaries ()
   "Cons cell with boundaries of org table at point."
@@ -454,8 +459,8 @@ in-between have values (which might be zero)."
          date vals)
     (dotimes (it len)
       (setq date (sparkly-stats--date-add-days beg it)
-            vals (h-as-number
-                  (h-get htbl (sparkly-stats--date-as-org date) "0")))
+            vals (sparkly-stats--as-number-safe
+                  (h-get htbl (sparkly-stats--date-as-org date))))
       (h-put! full date vals))
     full))
 
