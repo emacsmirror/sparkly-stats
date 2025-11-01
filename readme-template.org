@@ -80,6 +80,25 @@ See my page [[https://flandrew.srht.site/listful/software.html][Software]] for i
 :PROPERTIES:
 :custom_id:          news
 :END:
+** =0.5.0= (unreleased — not yet tagged)
+:PROPERTIES:
+:custom_id:          news-0.5.0
+:END:
+*** Sparkly Stats News
+This release brings a new function and more flexibility for input values.
+
+If you have [[./sw-emacs-democratize.org][Democratize]], run =M-x democratize-library= to update the available examples.
+*** New features
+**** New functions
+***** [[#sparkly-stats-seq->ht][sparkly-stats-seq->ht]]
+You can now pass input data as a combination of a start date plus a list or vector of values.
+*** Enhancements
+**** More flexible input formats
+***** Invalid values are now coerced to zero
+Up to here, if your input key–value data had some value that was neither a number nor a string representing a number, Sparkly Stats would throw an error.
+
+Now any value that doesn't quack as a number is simply coerced to zero: empty strings, "N/A", nils, etc.
+**** Improved docstring of [[#sparkly-stats-report][sparkly-stats-report]]
 ** =0.4.0=
 :PROPERTIES:
 :custom_id:          news-0.4.0
