@@ -2,19 +2,16 @@
 #+title: Sparkly Stats
 #+toc: headlines t
 
-* A note on spacing
+* Fonts matter
 :PROPERTIES:
-:custom_id:          a-note-on-spacing
+:custom_id:          fonts-matter
 :END:
 
-Visual spacing between the lines of multiline sparks can vary from none to tiny to pronounced.
-- When none, you can't quite see where one line ends and the other begins.
-  This may or may not be desirable, depending on taste and use case.
-- A division between columns might also be noticeable.
+The *monospace font* that you choose can make a big difference on how your sparks look. Try them out.
 
-The monospace font being used is the main reason for such differences. Try them out.
+See details about it in [[https://flandrew.srht.site/listful/sw-emacs-sparkly.html#fonts-matter][Sparkly's README]] (=M-x sparkly-see-readme=).
 
-*In browsers, interline spacing might look particularly large.*
+*In browsers, the space between lines may look particularly large.*
 
 * Overview
 :PROPERTIES:
@@ -51,15 +48,17 @@ Alternatively, if you don’t have ‘use-package’:
 Here's an overview of this package's callables:
 
 #+results:
-| Function                   | Summary                                             |
-|----------------------------+-----------------------------------------------------|
-| [[#sparkly-stats-report][sparkly-stats-report]]       | Given an org table, return stats and sparks.        |
-|----------------------------+-----------------------------------------------------|
-| [[#sparkly-stats-string-paste][sparkly-stats-string-paste]] | Paste STRINGS side-by-side separated by string SEP. |
-|----------------------------+-----------------------------------------------------|
-| [[#sparkly-stats-see-readme][sparkly-stats-see-readme]]   | Open sparkly-stats's README.org file.               |
-| [[#sparkly-stats-see-news][sparkly-stats-see-news]]     | See the News in sparkly-stats's README.org file.    |
-|----------------------------+-----------------------------------------------------|
+| Function                   | Summary                                                   |
+|----------------------------+-----------------------------------------------------------|
+| [[#sparkly-stats-report][sparkly-stats-report]]       | Given an org table, return stats and sparks.              |
+|----------------------------+-----------------------------------------------------------|
+| [[#sparkly-stats-seq->ht][sparkly-stats-seq->ht]]      | Make hash table using starting date BEG and sequence SEQ. |
+|----------------------------+-----------------------------------------------------------|
+| [[#sparkly-stats-string-paste][sparkly-stats-string-paste]] | Paste STRINGS side-by-side separated by string SEP.       |
+|----------------------------+-----------------------------------------------------------|
+| [[#sparkly-stats-see-readme][sparkly-stats-see-readme]]   | Open sparkly-stats's README.org file.                     |
+| [[#sparkly-stats-see-news][sparkly-stats-see-news]]     | See the News in sparkly-stats's README.org file.          |
+|----------------------------+-----------------------------------------------------------|
 
 They're described in more detail below.
 
@@ -87,8 +86,15 @@ The following KEYS are available:
 
 If the value of =:tbl= is nil, look for an org table at point and
 insert the output after it (useful mostly for interactive use).
-Otherwise, the value should refer to an org table string, and the
+Otherwise, the value should refer to a key–value collection, and the
 function returns the output as a string.
+
+The key–value collection can be any reasonable format supported by xht,
+namely: hash table, list of lists, Org table string, JSON string, TSV,
+CSV, SSV, key–value lines, alist, or plist.
+
+The keys must be dates.
+Accepted formats are ISO 8601 (without time) and Org timestamps.
 
 You can also refer to a named table by passing an =org-sbe= sexp:
 
@@ -411,6 +417,51 @@ __▅▅_█▂_████__█
 █_▁__▃_______▁▂____________▁______________▄
 0                                        42
 "
+
+  ;;;;; Range of one month, using alternative bars
+  ;;    (requires sparkly 0.3.0)
+  (let ((sparkly-bars "_░▒▓█"))
+    (sparkly-stats-report :num 1 :beg "2042-04-16" :end "2042-05-15"
+                          :tbl "| Date             | Flanges |
+                                |------------------+---------|
+                                | [2042-05-03 Sat] |       5 |
+                                | [2042-05-02 Fri] |      42 |
+                                | [2042-05-01 Thu] |      14 |
+                                | [2042-04-30 Wed] |      42 |
+                                | [2042-04-27 Sun] |      42 |
+                                | [2042-04-26 Sat] |      14 |
+                                | [2042-04-25 Fri] |      27 |
+                                | [2042-04-24 Thu] |      42 |
+                                | [2042-04-22 Tue] |       2 |
+                                | [2042-04-21 Mon] |      13 |
+                                | [2042-04-19 Sat] |       5 |
+                                | [2042-04-18 Fri] |       5 |"))
+  => "\
+[2042-04-16 Wed]--[2042-05-15 Thu] (30 days)
+ mode    median    average    sum
+ 0       0         8.43       253
+
+        ▒  ▒  ▒ ▒
+        █  █  █ █
+        █  █  █ █
+        █  █  █ █
+        █▓ █  █ █
+        ██ █  █ █
+        ██ █  █ █
+     ░  ██▒█  █▒█
+     █  ████  ███
+  ░░ █  ████  ███░
+__██_█▒_████__████____________
+beg                        end
+
+▒
+█
+█
+█
+█_░__▓_______░▒____________░______________█
+0                                        42
+"
+
 
   ;;;; Different input formats — :tbl is flexible!
   ;;;;; Other date formats are accepted
@@ -792,7 +843,8 @@ JFMAMJJASOND
                               | [2042-04-21 Mon] |      13 |
                               | [2042-04-19 Sat] |       5 |
                               | [2042-04-18 Fri] |       5 |")
-  => "[2042-04-18 Fri]--[2042-05-03 Sat] (16 days)
+  => "\
+[2042-04-18 Fri]--[2042-05-03 Sat] (16 days)
  mode    median    average    sum
  (0 42)  9         15.81      253
 
@@ -827,6 +879,89 @@ JFMAMJJASOND          d01                         d31         █
                 ██                                        ▅ █████
 _______________▄██___________________________________     █▂█████
 W01                                               W53     MTWTFSS
+"
+
+  ;;;;; Same, but building the input with sparkly-stats-seq->ht
+  (let* ((beg "2042-04-18")
+         (seq '(5 5 0 13 2 0 42 27 14 42 0 0 42 14 42 5))
+         (htb (sparkly-stats-seq->ht beg seq)))
+    (sparkly-stats-report :tbl htb :num 6
+                          :wkf-args '(:fac .05)
+                          :mof-args '(:fac .05)))
+  => "\
+[2042-04-18 Fri]--[2042-05-03 Sat] (16 days)
+ mode    median    average    sum
+ (0 42)  9         15.81      253
+
+      ▂  ▂  ▂ ▂
+      █  █  █ █
+      █▃ █  █ █
+      ██ █  █ █
+   ▅  ██▆█  █▆█
+▅▅_█▂_████__███▅
+beg          end
+
+▄_▁__▃_______▁▂____________▁______________▄
+0                                        42
+
+   ▅
+   █
+   █
+   █
+   █                   ▂                     ▂  ▂  ▂
+   █                   █                     █  █  █
+   █                   █                     █▃ █  █
+   ██                  █                     ██ █  █
+   ██                 ▆█                  ▅  ██▆█  █
+___██_______          ██▅______________▅▅_█▂_████__█_         ▂
+JFMAMJJASOND          d01                         d31         █
+                                                              █
+                █                                            ██
+                █▁                                          ▂██ ▂
+                ██                                          ███ █
+                ██                                          ███ █
+                ██                                          █████
+                ██                                        ▅ █████
+_______________▄██___________________________________     █▂█████
+W01                                               W53     MTWTFSS
+"
+
+  ;;;; Coercion to zero
+  ;; Non-numeric values are coerced to zero
+  (sparkly-stats-report :wkf-args '(:fac .05)
+                        :mof-args '(:fac .05)
+                        :num 1 :tbl "\
+| Date             | Flanges |
+|------------------+---------|
+| [2042-05-03 Sat] |       ? |
+| [2042-05-02 Fri] |      42 |
+| [2042-05-01 Thu] |      14 |
+| [2042-04-30 Wed] |     nil |
+| [2042-04-27 Sun] |     N/A |
+| [2042-04-26 Sat] |      14 |
+| [2042-04-25 Fri] |      27 |
+| [2042-04-24 Thu] |     foo |
+| [2042-04-22 Tue] |       t |
+| [2042-04-21 Mon] |         |
+| [2042-04-19 Sat] |       5 |
+| [2042-04-18 Fri] |       5 |
+")
+  => "\
+[2042-04-18 Fri]--[2042-05-03 Sat] (16 days)
+ mode    median    average    sum
+ 0       0         6.69       107
+
+              ▂
+              █
+       ▃      █
+       █      █
+       █▆    ▆█
+▅▅_____██____██_
+beg          end
+
+▂
+█____▂________▂____________▁______________▁
+0                                        42
 "
 
   ;;;; Corner cases
@@ -886,6 +1021,55 @@ W01                                               W53     MTWTFSS
 
   ;;;;; With no :tbl passed — and no org table at point
   (sparkly-stats-report) !!> error
+#+end_src
+
+** Make input
+
+*** sparkly-stats-seq->ht =(beg seq)=
+:PROPERTIES:
+:CUSTOM_ID:          sparkly-stats-seq->ht
+:END:
+
+Make hash table using starting date BEG and sequence SEQ.
+
+BEG is a date string in ISO 8601 or org timestamp format.
+
+SEQ is a list or vector. Each of its values must be either a number or a
+string representing a number, or else it'll be coerced to 0.
+
+The resulting hash table can then be passed as input to the =:tbl= key
+of [[#sparkly-stats-report][sparkly-stats-report]].
+
+#+name: examples-sparkly-stats-seq->ht
+#+begin_src emacs-lisp :exports code :eval no
+(sparkly-stats-seq->ht "2042-11-01" '(2 7 18 5 3 0 1))
+H=> (h* "2042-11-01" 2
+        "2042-11-02" 7
+        "2042-11-03" 18
+        "2042-11-04" 5
+        "2042-11-05" 3
+        "2042-11-06" 0
+        "2042-11-07" 1)
+
+(sparkly-stats-seq->ht "[2042-11-01 Sat]" ["2" 7 "18" 5 "3" 0 1])
+H=> (h* "2042-11-01" 2
+        "2042-11-02" 7
+        "2042-11-03" 18
+        "2042-11-04" 5
+        "2042-11-05" 3
+        "2042-11-06" 0
+        "2042-11-07" 1)
+
+(sparkly-stats-seq->ht "[2042-11-01 Sat]" '("2" t "N/A" nil "" :zero 1))
+H=> (h* "2042-11-01" 2
+        "2042-11-02" 0
+        "2042-11-03" 0
+        "2042-11-04" 0
+        "2042-11-05" 0
+        "2042-11-06" 0
+        "2042-11-07" 1)
+
+(sparkly-stats-seq->ht "2042-11-01" "Not a list or a vector") !!> error
 #+end_src
 
 ** Support
@@ -997,6 +1181,34 @@ See my page [[https://flandrew.srht.site/listful/software.html][Software]] for i
 :PROPERTIES:
 :custom_id:          news
 :END:
+
+** =0.5.0= (unreleased — not yet tagged)
+:PROPERTIES:
+:custom_id:          news-0.5.0
+:END:
+
+*** Sparkly Stats News
+This release brings a new function and more flexibility for input values.
+
+If you have [[./sw-emacs-democratize.org][Democratize]], run =M-x democratize-library= to update the available examples.
+
+*** New features
+
+**** New functions
+
+***** [[#sparkly-stats-seq->ht][sparkly-stats-seq->ht]]
+You can now pass input data as a combination of a start date plus a list or vector of values.
+
+*** Enhancements
+
+**** More flexible input formats
+
+***** Invalid values are now coerced to zero
+Up to here, if your input key–value data had some value that was neither a number nor a string representing a number, Sparkly Stats would throw an error.
+
+Now any value that doesn't quack as a number is simply coerced to zero: empty strings, "N/A", nils, etc.
+
+**** Improved docstring of [[#sparkly-stats-report][sparkly-stats-report]]
 
 ** =0.4.0=
 :PROPERTIES:
@@ -1169,6 +1381,18 @@ Added one empty line before and one empty line after the first block of sparks (
 :END:
 
 *** Release
+
+* See also
+:PROPERTIES:
+:custom_id:          see-also
+:END:
+
+** Other packages
+:PROPERTIES:
+:custom_id:          other-packages
+:END:
+
+You can integrate =sparkly-stats=' examples into Helpful or Help buffers with another package of mine called [[https://flandrew.srht.site/listful/sw-emacs-democratize.html][Democratize]], which can also integrate examples from =xht=, =sparkly=, =dash=, =s=, =f=, and native Emacs libraries.
 
 * License
 :PROPERTIES:
