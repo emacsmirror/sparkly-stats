@@ -330,6 +330,51 @@ __▅▅_█▂_████__█
 0                                        42
 "
 
+  ;;;;; Range of one month, using alternative bars
+  ;;    (requires sparkly 0.3.0)
+  (let ((sparkly-bars "_░▒▓█"))
+    (sparkly-stats-report :num 1 :beg "2042-04-16" :end "2042-05-15"
+                          :tbl "| Date             | Flanges |
+                                |------------------+---------|
+                                | [2042-05-03 Sat] |       5 |
+                                | [2042-05-02 Fri] |      42 |
+                                | [2042-05-01 Thu] |      14 |
+                                | [2042-04-30 Wed] |      42 |
+                                | [2042-04-27 Sun] |      42 |
+                                | [2042-04-26 Sat] |      14 |
+                                | [2042-04-25 Fri] |      27 |
+                                | [2042-04-24 Thu] |      42 |
+                                | [2042-04-22 Tue] |       2 |
+                                | [2042-04-21 Mon] |      13 |
+                                | [2042-04-19 Sat] |       5 |
+                                | [2042-04-18 Fri] |       5 |"))
+  => "\
+[2042-04-16 Wed]--[2042-05-15 Thu] (30 days)
+ mode    median    average    sum
+ 0       0         8.43       253
+
+        ▒  ▒  ▒ ▒
+        █  █  █ █
+        █  █  █ █
+        █  █  █ █
+        █▓ █  █ █
+        ██ █  █ █
+        ██ █  █ █
+     ░  ██▒█  █▒█
+     █  ████  ███
+  ░░ █  ████  ███░
+__██_█▒_████__████____________
+beg                        end
+
+▒
+█
+█
+█
+█_░__▓_______░▒____________░______________█
+0                                        42
+"
+
+
   ;;;; Different input formats — :tbl is flexible!
   ;;;;; Other date formats are accepted
   (sparkly-stats-report :num 1
@@ -710,7 +755,8 @@ JFMAMJJASOND
                               | [2042-04-21 Mon] |      13 |
                               | [2042-04-19 Sat] |       5 |
                               | [2042-04-18 Fri] |       5 |")
-  => "[2042-04-18 Fri]--[2042-05-03 Sat] (16 days)
+  => "\
+[2042-04-18 Fri]--[2042-05-03 Sat] (16 days)
  mode    median    average    sum
  (0 42)  9         15.81      253
 
@@ -745,6 +791,89 @@ JFMAMJJASOND          d01                         d31         █
                 ██                                        ▅ █████
 _______________▄██___________________________________     █▂█████
 W01                                               W53     MTWTFSS
+"
+
+  ;;;;; Same, but building the input with sparkly-stats-seq->ht
+  (let* ((beg "2042-04-18")
+         (seq '(5 5 0 13 2 0 42 27 14 42 0 0 42 14 42 5))
+         (htb (sparkly-stats-seq->ht beg seq)))
+    (sparkly-stats-report :tbl htb :num 6
+                          :wkf-args '(:fac .05)
+                          :mof-args '(:fac .05)))
+  => "\
+[2042-04-18 Fri]--[2042-05-03 Sat] (16 days)
+ mode    median    average    sum
+ (0 42)  9         15.81      253
+
+      ▂  ▂  ▂ ▂
+      █  █  █ █
+      █▃ █  █ █
+      ██ █  █ █
+   ▅  ██▆█  █▆█
+▅▅_█▂_████__███▅
+beg          end
+
+▄_▁__▃_______▁▂____________▁______________▄
+0                                        42
+
+   ▅
+   █
+   █
+   █
+   █                   ▂                     ▂  ▂  ▂
+   █                   █                     █  █  █
+   █                   █                     █▃ █  █
+   ██                  █                     ██ █  █
+   ██                 ▆█                  ▅  ██▆█  █
+___██_______          ██▅______________▅▅_█▂_████__█_         ▂
+JFMAMJJASOND          d01                         d31         █
+                                                              █
+                █                                            ██
+                █▁                                          ▂██ ▂
+                ██                                          ███ █
+                ██                                          ███ █
+                ██                                          █████
+                ██                                        ▅ █████
+_______________▄██___________________________________     █▂█████
+W01                                               W53     MTWTFSS
+"
+
+  ;;;; Coercion to zero
+  ;; Non-numeric values are coerced to zero
+  (sparkly-stats-report :wkf-args '(:fac .05)
+                        :mof-args '(:fac .05)
+                        :num 1 :tbl "\
+| Date             | Flanges |
+|------------------+---------|
+| [2042-05-03 Sat] |       ? |
+| [2042-05-02 Fri] |      42 |
+| [2042-05-01 Thu] |      14 |
+| [2042-04-30 Wed] |     nil |
+| [2042-04-27 Sun] |     N/A |
+| [2042-04-26 Sat] |      14 |
+| [2042-04-25 Fri] |      27 |
+| [2042-04-24 Thu] |     foo |
+| [2042-04-22 Tue] |       t |
+| [2042-04-21 Mon] |         |
+| [2042-04-19 Sat] |       5 |
+| [2042-04-18 Fri] |       5 |
+")
+  => "\
+[2042-04-18 Fri]--[2042-05-03 Sat] (16 days)
+ mode    median    average    sum
+ 0       0         6.69       107
+
+              ▂
+              █
+       ▃      █
+       █      █
+       █▆    ▆█
+▅▅_____██____██_
+beg          end
+
+▂
+█____▂________▂____________▁______________▁
+0                                        42
 "
 
   ;;;; Corner cases
@@ -804,6 +933,39 @@ W01                                               W53     MTWTFSS
 
   ;;;;; With no :tbl passed — and no org table at point
   (sparkly-stats-report) !!> error)
+
+
+;;;;; Make input
+
+(exemplify-ert sparkly-stats-seq->ht
+  (sparkly-stats-seq->ht "2042-11-01" '(2 7 18 5 3 0 1))
+  H=> (h* "2042-11-01" 2
+          "2042-11-02" 7
+          "2042-11-03" 18
+          "2042-11-04" 5
+          "2042-11-05" 3
+          "2042-11-06" 0
+          "2042-11-07" 1)
+
+  (sparkly-stats-seq->ht "[2042-11-01 Sat]" ["2" 7 "18" 5 "3" 0 1])
+  H=> (h* "2042-11-01" 2
+          "2042-11-02" 7
+          "2042-11-03" 18
+          "2042-11-04" 5
+          "2042-11-05" 3
+          "2042-11-06" 0
+          "2042-11-07" 1)
+
+  (sparkly-stats-seq->ht "[2042-11-01 Sat]" '("2" t "N/A" nil "" :zero 1))
+  H=> (h* "2042-11-01" 2
+          "2042-11-02" 0
+          "2042-11-03" 0
+          "2042-11-04" 0
+          "2042-11-05" 0
+          "2042-11-06" 0
+          "2042-11-07" 1)
+
+  (sparkly-stats-seq->ht "2042-11-01" "Not a list or a vector") !!> error)
 
 
 ;;;;; Support
