@@ -5,19 +5,16 @@
 #+options:     prop:t  num:nil  eval:no  -:nil  toc:nil
 #+toc:         headlines t
 
-* A note on spacing
+* Fonts matter
 :PROPERTIES:
-:custom_id:          a-note-on-spacing
+:custom_id:          fonts-matter
 :END:
 
-Visual spacing between the lines of multiline sparks can vary from none to tiny to pronounced.
-- When none, you can't quite see where one line ends and the other begins.
-  This may or may not be desirable, depending on taste and use case.
-- A division between columns might also be noticeable.
+The *monospace font* that you choose can make a big difference on how your sparks look. Try them out.
 
-The monospace font being used is the main reason for such differences. Try them out.
+See details about it in [[https://flandrew.srht.site/listful/sw-emacs-sparkly.html#fonts-matter][Sparkly's README]] (=M-x sparkly-see-readme=).
 
-*In browsers, interline spacing might look particularly large.*
+*In browsers, the space between lines may look particularly large.*
 
 * Overview
 :PROPERTIES:
