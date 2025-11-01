@@ -185,8 +185,15 @@ The following KEYS are available:
 
 If the value of `:tbl' is nil, look for an org table at point and
 insert the output after it (useful mostly for interactive use).
-Otherwise, the value should refer to an org table string, and the
+Otherwise, the value should refer to a key–value collection, and the
 function returns the output as a string.
+
+The key–value collection can be any reasonable format supported by xht,
+namely: hash table, list of lists, Org table string, JSON string, TSV,
+CSV, SSV, key–value lines, alist, or plist.
+
+The keys must be dates.
+Accepted formats are ISO 8601 (without time) and Org timestamps.
 
 You can also refer to a named table by passing an `org-sbe' sexp:
 
