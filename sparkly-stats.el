@@ -5,11 +5,11 @@
 ;;---------------------------------------------------------------------------
 ;; Author:   flandrew
 ;; Created:  2023-11-12
-;; Updated:  2025-10-31
+;; Updated:  2025-11-01
 ;; Keywords: extensions
 ;; Homepage: <https://flandrew.srht.site/listful/software.html>
 ;;---------------------------------------------------------------------------
-;; Package-Version:  0.4.0
+;; Package-Version:  0.5-git
 ;; Package-Requires: ((emacs "25.1")(sparkly "0.2")(xht "2.0")(dash "2.15")(s "1.12"))
 ;;---------------------------------------------------------------------------
 
@@ -268,6 +268,28 @@ their vertical size:
                      (-let [(_b . e) (sparkly-stats--orgtbl-get-boundaries)]
                        (goto-char e)
                        (sparkly--smart-insert output))))))
+
+
+;;;;; Make input
+
+(defun sparkly-stats-seq->ht (beg seq)
+  "Make hash table using starting date BEG and sequence SEQ.
+BEG is a date string in ISO 8601 or org timestamp format.
+
+SEQ is a list or vector. Each of its values must be either a number or a
+string representing a number, or else it'll be coerced to 0.
+
+The resulting hash table can then be passed as input to the `:tbl' key
+of ‘sparkly-stats-report’."
+  (setq beg (sparkly-stats--date-as-iso beg))
+  ;; Yes, we could do this in a single pass instead of two.
+  ;; No, it doesn't seem worth it in this case: much more code, less readable,
+  ;; with performance gains imperceptible to the user unless SEQ is enormous.
+  (h--hmap (sparkly-stats--date-add-days beg key)
+           (sparkly-stats--as-number-safe value)
+           (cond ((listp   seq) (h<-list   seq))
+                 ((vectorp seq) (h<-vector seq))
+                 (:otherwise    (error "SEQ must be a list or vector")))))
 
 
 ;;;;; Support
