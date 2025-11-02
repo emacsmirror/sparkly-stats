@@ -5,11 +5,11 @@
 ;;---------------------------------------------------------------------------
 ;; Author:   flandrew
 ;; Created:  2023-11-12
-;; Updated:  2025-11-01
+;; Updated:  2025-11-02
 ;; Keywords: extensions
 ;; Homepage: <https://flandrew.srht.site/listful/software.html>
 ;;---------------------------------------------------------------------------
-;; Package-Version:  0.5.0
+;; Package-Version:  0.5.1-git
 ;; Package-Requires: ((emacs "25.1")(sparkly "0.2")(xht "2.0")(dash "2.15")(s "1.12"))
 ;;---------------------------------------------------------------------------
 
@@ -506,7 +506,7 @@ ARGS is a list of `sparks-vs' arguments."
   (let* ((vls (if (eq type 'fr) (sparkly-stats--rng->frq values) values))
          (spk (apply #'sparkly-vs vls args))
          (lbl (sparkly-stats--make-labels type values args)))
-    (format "%s\n%s" spk lbl)))
+    (if (s-blank? lbl) spk (format "%s\n%s" spk lbl))))
 
 (defun sparkly-stats--rng->frq (values)
   "From date range VALUES to frequency values."
